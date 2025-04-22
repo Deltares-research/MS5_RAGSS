@@ -1,1 +1,4 @@
-# setup.py is no longer needed as the project configuration has been migrated to pyproject.toml.
+from setuptools import setup
+
+if __name__ == '__main__':
+    setup()

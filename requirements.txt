@@ -1,4 +1,8 @@
 # Add your project dependencies here
+azure-core
+azure-search-documents
+pytest
+pytest-mock
 # Example:
 # numpy>=1.21.0
 # pandas>=1.3.0

@@ -7,15 +7,19 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "MS5_RAGSS"
-version = "0.1.0"
+version =
+[project.dependencies]
+azure-core = "*"
+azure-search "0.1.0"
 description = "A project for connecting and searching Deltares index."
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
 
-[project.dependencies]
-azure-core = "*"
-azure-search-documents = "*"
+project.dependencies = [
+    "azure-core",
+    "azure-search-documents"
+]
 
 [project.optional-dependencies]
 dev = [

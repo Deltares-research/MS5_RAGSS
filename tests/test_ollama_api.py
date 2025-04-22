@@ -3,15 +3,12 @@ from unittest.mock import patch
 from src.APIs.ollama_api import OllamaAPI
 import json
 import matplotlib.pyplot as plt
-import time
-import os
 
-IN_GITHUB_ACTIONS = os.getenv("GITHUB_ACTIONS") == "true"
 
 class TestOllamaAPI:
 
     # skip if the test is run on github
-    @pytest.mark.skipif(IN_GITHUB_ACTIONS, reason="Skip test on GitHub Actions")
+    @pytest.mark.skip(reason="Skip test on GitHub Actions, you can run it locally.")
     def test_localy(self):
         # check in your local Deltares machine if the API is running with the VPN on
         api = OllamaAPI()

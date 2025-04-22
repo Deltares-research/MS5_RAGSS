@@ -6,10 +6,12 @@ import matplotlib.pyplot as plt
 import time
 import os
 
+IN_GITHUB_ACTIONS = os.getenv("GITHUB_ACTIONS") == "true"
+
 class TestOllamaAPI:
 
     # skip if the test is run on github
-    @pytest.mark.skipif("GITHUB_ACTIONS" in os.environ, reason="Skip test on GitHub Actions")
+    @pytest.mark.skipif(IN_GITHUB_ACTIONS, reason="Skip test on GitHub Actions")
     def test_localy(self):
         # check in your local Deltares machine if the API is running with the VPN on
         api = OllamaAPI()
@@ -54,16 +56,24 @@ class TestOllamaAPI:
     def test_list_available_models(self, mock_get):
         # Mock successful model listing
         mock_get.return_value.status_code = 200
-        mock_get.return_value.text = "model1\nmodel2"
+        mock_get.return_value.text = json.dumps({"models": [{"name": "model1"}, {"name": "model2"}]})
         api = OllamaAPI()
         models = api.list_available_models()
-        assert models == "model1\nmodel2"
+        assert models == ["model1", "model2"]
+
+        # Mock failed model listing
+        mock_get.return_value.status_code = 500
+        assert api.list_available_models() is None
 
     @patch("requests.post")
     def test_send_test_message(self, mock_post):
         # Mock successful message sending
         mock_post.return_value.status_code = 200
-        mock_post.return_value.text = "Response from model"
+        mock_post.return_value.text = json.dumps({"response": "Test response"})
         api = OllamaAPI()
         response = api.send_test_message(prompt="Test prompt")
-        assert response == "Response from model"
+        assert response == {"response": "Test response"}
+
+        # Mock failed message sending
+        mock_post.return_value.status_code = 500
+        assert api.send_test_message(prompt="Test prompt") is None

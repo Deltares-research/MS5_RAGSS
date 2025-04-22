@@ -1,5 +1,5 @@
 import pytest
-from unittest.mock import MagicMock
+from unittest.mock import patch
 from src.APIs.deltares_index_connection import DeltaresIndexConnection
 
 

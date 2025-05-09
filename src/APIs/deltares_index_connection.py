@@ -1,6 +1,7 @@
 from azure.core.credentials import AzureKeyCredential
 from azure.search.documents import SearchClient
 
+
 class DeltaresIndexConnection:
     def __init__(self, endpoint: str, index_name: str, api_key: str):
         self.client = SearchClient(
@@ -10,5 +11,5 @@ class DeltaresIndexConnection:
         )
 
     def search_documents(self, query: str):
-        results = self.client.search(search_text=query, include_total_count=True, top=2)
+        results = self.client.search(search_text=query)
         return [result for result in results]

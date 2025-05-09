@@ -1,8 +1,0 @@
-# Development dependencies
-tox
-pytest
-pytest-mock
-
-azure-core
-azure-search-documents
-matplotlib

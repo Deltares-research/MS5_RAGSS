@@ -1,8 +1,10 @@
-import pytest
-from unittest.mock import patch
-from src.APIs.ollama_api import OllamaAPI
 import json
+from unittest.mock import patch
+
 import matplotlib.pyplot as plt
+import pytest
+
+from src.APIs.ollama_api import OllamaAPI
 
 
 class TestOllamaAPI:
@@ -28,10 +30,10 @@ class TestOllamaAPI:
             # write the response to a file
             model = model.split(":")[0]
             with open(f"tests/test_output/response_{model}.html", "w") as f:
-                f.write(response['response'])
-            duration.append(response['prompt_eval_duration'])
+                f.write(response["response"])
+            duration.append(response["prompt_eval_duration"])
         plot = plt.figure(figsize=(10, 5))
-        plt.bar(models[1:], duration, color='blue')
+        plt.bar(models[1:], duration, color="blue")
         plt.title("Response Time for Different Models")
         plt.xlabel("Model")
         plt.ylabel("Response Time (seconds)")
@@ -55,7 +57,9 @@ class TestOllamaAPI:
     def test_list_available_models(self, mock_get):
         # Mock successful model listing
         mock_get.return_value.status_code = 200
-        mock_get.return_value.text = json.dumps({"models": [{"name": "model1"}, {"name": "model2"}]})
+        mock_get.return_value.text = json.dumps(
+            {"models": [{"name": "model1"}, {"name": "model2"}]}
+        )
         api = OllamaAPI()
         models = api.list_available_models()
         assert models == ["model1", "model2"]

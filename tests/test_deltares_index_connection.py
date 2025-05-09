@@ -16,12 +16,12 @@ class TestDeltaresIndexConnection:
 
     def test_search_documents(self, mocker):
         # Mocking the SearchClient and its search method
-        mock_search_client = mocker.patch("src.APIs.deltares_index_connection.SearchClient")
-        mock_search_instance = mock_search_client.return_value
-        mock_search_instance.search.return_value = [
-            {"id": "1", "content": "Document 1"},
-            {"id": "2", "content": "Document 2"}
-        ]
+        #mock_search_client = mocker.patch("src.APIs.deltares_index_connection.SearchClient")
+        #mock_search_instance = mock_search_client.return_value
+        #mock_search_instance.search.return_value = [
+        #    {"id": "1", "content": "Document 1"},
+        #    {"id": "2", "content": "Document 2"}
+        #]
 
         with open("api_key.txt", "r") as f:
             api_key = f.read().strip()
@@ -30,6 +30,7 @@ class TestDeltaresIndexConnection:
         deltares_connection = DeltaresIndexConnection(endpoint, index_name, api_key)
 
         results = deltares_connection.search_documents("SOS analysis")
+
 
         assert isinstance(results, list)
         assert len(results) == 2

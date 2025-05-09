@@ -9,7 +9,7 @@ class TestOllamaAPI:
 
     # skip if the test is run on github
     @pytest.mark.skip(reason="Skip test on GitHub Actions, you can run it locally.")
-    def test_localy(self):
+    def test_locally(self):
         # check in your local Deltares machine if the API is running with the VPN on
         api = OllamaAPI()
         models = api.list_available_models()
@@ -19,7 +19,9 @@ class TestOllamaAPI:
         # define test prompt for all models
         test_prompt = "Create a simple HTML webpage with a greeting message and a background color of your choice. Give me only the HTML code so I can save it in a file immidietly. No other text is needed."
         duration = []
-        for model in models[1:]:
+        for model in models:
+            if model=="nomic-embed-text:latest":
+                continue
             assert isinstance(model, str), "Model names should be strings."
             api.model = model
             response = api.send_test_message(prompt=test_prompt)

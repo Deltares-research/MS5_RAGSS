@@ -10,5 +10,5 @@ class DeltaresIndexConnection:
         )
 
     def search_documents(self, query: str):
-        results = self.client.search(search_text=query)
+        results = self.client.search(search_text=query, include_total_count=True, top=2)
         return [result for result in results]

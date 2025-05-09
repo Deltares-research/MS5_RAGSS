@@ -29,7 +29,9 @@ requires-python = ">=3.12"
 dependencies = [
     "azure-core",
     "azure-search-documents",
-    "matplotlib",
+    "matplotlib", 
+    "pillow", 
+    "pymupdf",
 ]
 
 [project.urls]
@@ -67,6 +69,8 @@ langchain = "*"
 pydantic = "*"
 ollama = "*"
 ollama-python = "*"
+transformers = ">=4.51.3,<5"
+pytorch = "*"
 
 [tool.pixi.pypi-dependencies]
 MS5_RAGSS = { path = ".", editable = true }

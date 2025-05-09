@@ -29,7 +29,7 @@ requires-python = ">=3.12"
 dependencies = [
     "azure-core",
     "azure-search-documents",
-    "matplotlib",
+    "matplotlib", "faiss-cpu>=1.11.0,<2",
 ]
 
 [project.urls]
@@ -63,6 +63,11 @@ pytest-mock = "*"
 ruff = "*"
 sphinx = "*"
 pip = "*"
+langchain = "*"
+langchain-community = "*"
+bs4 = "*"
+sentence-transformers = "*"
+
 
 [tool.pixi.pypi-dependencies]
 MS5_RAGSS = { path = ".", editable = true }

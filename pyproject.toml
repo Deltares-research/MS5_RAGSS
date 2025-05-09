@@ -63,6 +63,10 @@ pytest-mock = "*"
 ruff = "*"
 sphinx = "*"
 pip = "*"
+langchain = "*"
+pydantic = "*"
+ollama = "*"
+ollama-python = "*"
 
 [tool.pixi.pypi-dependencies]
 MS5_RAGSS = { path = ".", editable = true }

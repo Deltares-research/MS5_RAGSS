@@ -8,7 +8,7 @@ class TestGeolabSuiteApi:
     def test_get_data_with_project_number(self, mock_get):
         # Mock successful response
         mock_get.return_value.status_code = 200
-        mock_get.return_value.json.return_value = {"data": "mocked data"}
+        mock_get.return_value.text = '{"data": "mocked data"}'
 
         api = GeolabSuiteApi()
         response = api.get_data("geodata", params={"projectNumber": "340800"})
@@ -22,7 +22,7 @@ class TestGeolabSuiteApi:
     def test_get_data_with_date_range(self, mock_get):
         # Mock successful response
         mock_get.return_value.status_code = 200
-        mock_get.return_value.json.return_value = {"data": "mocked data"}
+        mock_get.return_value.text = '{"data": "mocked data"}'
 
         api = GeolabSuiteApi()
         response = api.get_data("geodata", params={"dateFrom": "01-01-2010", "dateTo": "31-12-2024"})
@@ -36,7 +36,7 @@ class TestGeolabSuiteApi:
     def test_get_data_with_bounding_box(self, mock_get):
         # Mock successful response
         mock_get.return_value.status_code = 200
-        mock_get.return_value.json.return_value = {"data": "mocked data"}
+        mock_get.return_value.text = '{"data": "mocked data"}'
 
         api = GeolabSuiteApi()
         bounding_box = "2.0,[(0.0,20.0),(20.0,20.0),(20.0,0.0),(0.0,0.0)]"
@@ -51,7 +51,7 @@ class TestGeolabSuiteApi:
     def test_get_data_with_soil_type(self, mock_get):
         # Mock successful response
         mock_get.return_value.status_code = 200
-        mock_get.return_value.json.return_value = {"data": "mocked data"}
+        mock_get.return_value.text = '{"data": "mocked data"}'
 
         api = GeolabSuiteApi()
         response = api.get_data("geodata", params={"soilType": "zand"})
@@ -65,7 +65,7 @@ class TestGeolabSuiteApi:
     def test_get_data_with_test_type(self, mock_get):
         # Mock successful response
         mock_get.return_value.status_code = 200
-        mock_get.return_value.json.return_value = {"data": "mocked data"}
+        mock_get.return_value.text = '{"data": "mocked data"}'
 
         api = GeolabSuiteApi()
         response = api.get_data("geodata", params={"testType": "DS"})
@@ -79,7 +79,7 @@ class TestGeolabSuiteApi:
     def test_get_data_with_phase(self, mock_get):
         # Mock successful response
         mock_get.return_value.status_code = 200
-        mock_get.return_value.json.return_value = {"data": "mocked data"}
+        mock_get.return_value.text = '{"data": "mocked data"}'
 
         api = GeolabSuiteApi()
         response = api.get_data("geodata", params={"phase": "TABLAB_PDF"})
@@ -95,7 +95,6 @@ class TestGeolabSuiteApiWithoutMock:
     def test_get_data_with_project_number(self):
         api = GeolabSuiteApi()
         response = api.get_data("geodata", params={"projectNumber": "340800"})
-
         assert response is not None
         assert isinstance(response, list)
 
@@ -132,7 +131,7 @@ class TestGeolabSuiteApiWithoutMock:
         assert response is not None
         assert isinstance(response, list)
 
-    @pytest.mark.skip(reason="Skip test on GitHub Actions, you can run it locally.")
+    #@pytest.mark.skip(reason="Skip test on GitHub Actions, you can run it locally.")
     def test_get_data_with_phase(self):
         api = GeolabSuiteApi()
         response = api.get_data("geodata", params={"phase": "TABLAB_PDF"})

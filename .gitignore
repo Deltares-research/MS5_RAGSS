@@ -11,7 +11,7 @@ dist/
 build/
 *.egg-info/
 
-# Unit test / coverage reports
+# Unit test / coverage reports / test outputs
 htmlcov/
 .tox/
 .nox/
@@ -19,6 +19,8 @@ htmlcov/
 *.cover
 *.py,cover
 .hypothesis/
+tests/test_output/
+coverage.xml
 
 # Jupyter Notebook
 .ipynb_checkpoints
@@ -36,3 +38,6 @@ htmlcov/
 # IDEs
 .vscode/
 .idea/
+# pixi environments
+.pixi
+*.egg-info

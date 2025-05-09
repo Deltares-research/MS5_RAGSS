@@ -1,5 +1,7 @@
-import requests
 import json
+
+import requests
+
 
 class OllamaAPI:
     """Class to interact with the Ollama API through a reverse proxy."""

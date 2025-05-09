@@ -1,6 +1,7 @@
 from azure.core.credentials import AzureKeyCredential
 from azure.search.documents import SearchClient
 
+
 class DeltaresIndexConnection:
     def __init__(self, endpoint: str, index_name: str, api_key: str):
         self.client = SearchClient(

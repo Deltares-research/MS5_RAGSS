@@ -1,40 +1,67 @@
-name: Workflow
+name: RAGSS CI
 
-# Controls when the workflow will run
 on:
   push:
     branches:
-      - main
+    - main
   pull_request:
     branches:
-      - '**'
+    - main
 
-  # Allows you to run this workflow manually from the Actions tab
-  workflow_dispatch:
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
 
-jobs:
+jobs: 
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install ruff
+        run: pip install ruff
+      - name: Run linter
+        run: ruff check ./src
+
   test:
+    name: ${{ matrix.pixi-environment }} - ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python-version: [' 3.10', '3.11']
-    # Steps represent a sequence of tasks that will be executed as part of the job
+        os:
+          - ubuntu-latest
+          - macOS-latest
+          - windows-latest
+        pixi-environment: 
+          - py312
+          - py313
     steps:
-    - name: Install libGLU library on Ubuntu
-      run: |
-            if [ "$RUNNER_OS" == "Linux" ]; then
-                sudo apt-get install -y libglu1-mesa
-            fi
-      shell: bash
-    - uses: actions/checkout@v3
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v2
-      with:
-        python-version: ${{ matrix.python-version }}
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install tox tox-gh-actions
-    - name: Test with tox
-      run: tox
+      - name: Check out repo
+        uses: actions/checkout@v4
+      - name: Setup Pixi
+        uses: prefix-dev/setup-pixi@v0.8.1
+        with: 
+          manifest-path: pyproject.toml
+      - name: Run tests in current test environment
+        run: pixi run -e ${{ matrix.pixi-environment }} test
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+      - name: Setup Pixi
+        uses: prefix-dev/setup-pixi@v0.8.1
+        with: 
+          manifest-path: pyproject.toml
+      - name: Run tests
+        run: pixi run test
+      - name: Publish code coverage
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}

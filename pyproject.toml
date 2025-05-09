@@ -1,14 +1,112 @@
 [build-system]
-requires = [
-    "setuptools>=42",
-    "wheel"
-]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [project]
 name = "MS5_RAGSS"
-version = "0.1.0"  # Added a valid version
+dynamic = ["version"]
+maintainers = []
 description = "A project for connecting and searching Deltares index."
 readme = "README.md"
-requires-python = ">=3.10"
 license = {text = "MIT"}
+keywords = [
+    "rag",
+    "llm",
+    "subsurface",
+    "deltares", 
+]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering",
+]
+requires-python = ">=3.12"
+dependencies = [
+    "azure-core",
+    "azure-search-documents",
+    "matplotlib",
+]
+
+[project.urls]
+Homepage = "https://github.com/Deltares-research/MS5_RAGSS"
+Repository = "https://github.com/Deltares-research/MS5_RAGSS"
+Issues = "https://github.com/Deltares-research/MS5_RAGSS/issues"
+
+[tool.hatch.version]
+path = "src/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "tests"]
+
+[tool.hatch.build.targets.wheel]
+ignore-vcs = true
+include = ["src/**"]
+
+[tool.pixi.workspace]
+channels = ["conda-forge"]
+platforms = ["win-64", "linux-64", "osx-64", "osx-arm64"]
+
+[tool.pixi.dependencies]
+python = ">=3.12"
+azure-core = "*" 
+azure-search-documents = "*"
+matplotlib = "*"
+black = "*"
+pytest = "*"
+pytest-cov = "*"
+pytest-mock = "*"
+ruff = "*"
+sphinx = "*"
+pip = "*"
+
+[tool.pixi.pypi-dependencies]
+MS5_RAGSS = { path = ".", editable = true }
+
+[tool.pixi.tasks]
+test = "python -m pytest --verbose --cov=src --cov-report xml --cov-report term"
+docs = "sphinx-build -b html docs ./docs/build"
+format = "black ."
+lint = "ruff check --fix ./src"
+
+[tool.pixi.feature.py312.dependencies]
+python = "3.12.*"
+
+[tool.pixi.feature.py313.dependencies]
+python = "3.13.*"
+
+[tool.pixi.environments]
+default = { features = ["py313"], solve-group = "py313" }
+py312 = { features = ["py312"], solve-group = "py312" }
+py313 = { features = ["py313"], solve-group = "py313" }
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
+]
+markers = [
+	"unittest: test of single component",
+	"integrationtest: test of multiple components",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+  "pragma: no cover",
+]
+
+[tool.black]
+line-length = 88
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["F", "E", "W", "N", "I001", "NPY201"]
+ignore = ["F401", "E501", "F811"]
+unfixable = ["F401"]
+pydocstyle.convention = "numpy"

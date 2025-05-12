@@ -84,75 +84,32 @@ class WebScraper:
             text = main_content.get_text("\n", strip=True)
             self.content[key] = text
 
-    def scrape(self):
-        level = 0
-        while len(self.pages_to_visit) > 0 and level <= self.max_levels_down:
+    def scrape(self, limit: int = None):
+        level_counter = 0
+        iteration_counter = 0
+        while len(self.pages_to_visit) > 0 and level_counter <= self.max_levels_down:
             # Update yet to visit pages by comparing with already visited pages
             self.pages_to_visit = self.pages_to_visit.difference(self.visited)
             print(
-                f"LEVEL {level}: Pages to visit at this level: {len(self.pages_to_visit)}"
+                f"LEVEL {level_counter}: Pages to visit at this level: {len(self.pages_to_visit)}"
             )
-            level += 1
+            level_counter += 1
             for page_to_visit in self.pages_to_visit.copy():
                 print(f"Collecting info from: {page_to_visit}")
                 try:
                     soup = self.get_content_from_url(page_to_visit)
                     self.soups[soup.title.string] = soup
+                    self.visited.add(page_to_visit)
+                    links = self.get_links_from_soup(soup)
+
+                    # Add links on the current page that should be visited when going to the
+                    # next level
+                    self.pages_to_visit.update(
+                        link for link in links if link not in self.visited
+                    )
                 except requests.RequestException:
-                    continue
-                self.visited.add(page_to_visit)
-
-                links = self.get_links_from_soup(soup)
-
-                # Add links on the current page that should be visited when going to the
-                # next level
-                self.pages_to_visit.update(
-                    link for link in links if link not in self.visited
-                )
-
-
-if __name__ == "__main__":
-    url_dino = "https://www.dinoloket.nl/stratigrafische-nomenclator/boven-noordzee-groep"  # Replace with the URL you want to scrape
-
-    scraper_dino = WebScraper(
-        url_dino,
-        min_url_level="stratigrafische-nomenclator",
-        link_keywords=["NU"],
-        max_levels_down=2,
-    )
-    scraper_dino.scrape()
-    scraper_dino.parse_soups()
-    scraper_dino.content
-
-    from langchain.text_splitter import RecursiveCharacterTextSplitter
-
-    # Split the document into chunks
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=100, chunk_overlap=30)
-    split_docs = {}
-    for key, text in scraper_dino.content.items():
-        chunks = text_splitter.split_text(text)
-        split_docs[key] = chunks
-
-    from langchain_community.embeddings import HuggingFaceEmbeddings
-    from langchain_community.vectorstores import FAISS
-
-    # Load embedding model
-    embedding_model_name = "sentence-transformers/all-mpnet-base-v2"
-    model_kwargs = {"device": "cpu"}
-    embeddings = HuggingFaceEmbeddings(
-        model_name=embedding_model_name, model_kwargs=model_kwargs
-    )
-
-    # Create FAISS vector store
-    vectorstore = FAISS.from_texts(
-        [v for v in [v for k, v in split_docs.items()]], embeddings
-    )
-
-    # Save and reload the vector store
-    vectorstore.save_local("faiss_index_")
-    persisted_vectorstore = FAISS.load_local(
-        "faiss_index_", embeddings, allow_dangerous_deserialization=True
-    )
-
-    # Create a retriever
-    retriever = persisted_vectorstore.as_retriever()
+                    pass
+                iteration_counter += 1
+                if limit and iteration_counter >= limit:
+                    print(f"Limit of {limit} iterations reached.")
+                    break

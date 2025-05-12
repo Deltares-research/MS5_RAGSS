@@ -30,7 +30,7 @@ def chunk_text(
 
 
 @chunk_text.register
-def _(text: str, chunk_size: int, chunk_overlap: int):
+def _(text: str, chunk_size: int = 200, chunk_overlap: int = 100):
     """
     Implementation of chunk_text for string input.
     """
@@ -41,17 +41,21 @@ def _(text: str, chunk_size: int, chunk_overlap: int):
 
 
 @chunk_text.register
-def _(text: list, chunk_size: int, chunk_overlap: int):
+def _(text: list, chunk_size: int = 200, chunk_overlap: int = 100):
     """
     Implementation of chunk_text for list (of strings) input.
     """
-    return [chunk_text(t, chunk_size, chunk_overlap) for t in text][0]
+    return [
+        chunk_text(t, chunk_size=chunk_size, chunk_overlap=chunk_overlap) for t in text
+    ]
 
 
 @chunk_text.register
-def _(text: dict, chunk_size: int, chunk_overlap: int):
+def _(text: dict, chunk_size: int = 200, chunk_overlap: int = 100):
     """
     Implementation of chunk_text for dictionary (of strings) input.
     """
     list_representation = [k + ": " + v for k, v in text.items()]
-    return [chunk_text(list_representation, chunk_size, chunk_overlap)][0]
+    return chunk_text(
+        list_representation, chunk_size=chunk_size, chunk_overlap=chunk_overlap
+    )

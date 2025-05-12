@@ -29,24 +29,24 @@ class WebScraper:
         self._base_url = url
         self.min_url_level = min_url_level or urlparse(url).path
         self.max_levels_down = max_levels_down
-        self.link_keywords = link_keywords
+        self.link_keywords = link_keywords or [""]
 
         # Attributes to store visited URLs and content
         self.pages_to_visit = set([url])
         self.visited = set()
         self.content = {}
+        self.soups = {}
 
     @property
     def base_url(self):
         return self._base_url
 
-    def get_content_from_url(self, url):
-        if url not in self.visited:
-            response = requests.get(url)
-            response.raise_for_status()
-            soup = BeautifulSoup(response.text, "html.parser")
-            self.content[urlparse(url).path] = soup.get_text(separator="\n", strip=True)
-            return soup
+    @staticmethod
+    def get_content_from_url(url):
+        response = requests.get(url)
+        response.raise_for_status()
+        soup = BeautifulSoup(response.text, "html.parser")
+        return soup
 
     def get_links_from_soup(self, soup):
         """
@@ -62,6 +62,28 @@ class WebScraper:
                 links.append(next_url)
         return links
 
+    def parse_soups(self):
+        for key, content in self.soups.items():
+            main_content = content.find("main")
+            for tag in main_content.find_all(
+                [
+                    "script",
+                    "style",
+                    "nav",
+                    "footer",
+                    "header",
+                    "aside",
+                    "button",
+                    "a",
+                    "li",
+                    "ul",
+                    "h1",
+                ]
+            ):
+                tag.decompose()
+            text = main_content.get_text("\n", strip=True)
+            self.content[key] = text
+
     def scrape(self):
         level = 0
         while len(self.pages_to_visit) > 0 and level <= self.max_levels_down:
@@ -75,8 +97,9 @@ class WebScraper:
                 print(f"Collecting info from: {page_to_visit}")
                 try:
                     soup = self.get_content_from_url(page_to_visit)
+                    self.soups[soup.title.string] = soup
                 except requests.RequestException:
-                    pass
+                    continue
                 self.visited.add(page_to_visit)
 
                 links = self.get_links_from_soup(soup)
@@ -84,22 +107,29 @@ class WebScraper:
                 # Add links on the current page that should be visited when going to the
                 # next level
                 self.pages_to_visit.update(
-                    set([link for link in links if link not in self.visited])
+                    link for link in links if link not in self.visited
                 )
 
 
 if __name__ == "__main__":
-    url = "https://www.dinoloket.nl/stratigrafische-nomenclator/boven-noordzee-groep"  # Replace with the URL you want to scrape
-    scraper = WebScraper(
-        url, min_url_level="stratigrafische-nomenclator", link_keywords=["NU"]
+    url_dino = "https://www.dinoloket.nl/stratigrafische-nomenclator/boven-noordzee-groep"  # Replace with the URL you want to scrape
+
+    scraper_dino = WebScraper(
+        url_dino,
+        min_url_level="stratigrafische-nomenclator",
+        link_keywords=["NU"],
+        max_levels_down=2,
     )
-    scraper.scrape()
+    scraper_dino.scrape()
+    scraper_dino.parse_soups()
+    scraper_dino.content
 
     from langchain.text_splitter import RecursiveCharacterTextSplitter
+
     # Split the document into chunks
     text_splitter = RecursiveCharacterTextSplitter(chunk_size=100, chunk_overlap=30)
     split_docs = {}
-    for key, text in scraper.content.items():
+    for key, text in scraper_dino.content.items():
         chunks = text_splitter.split_text(text)
         split_docs[key] = chunks
 
@@ -110,19 +140,19 @@ if __name__ == "__main__":
     embedding_model_name = "sentence-transformers/all-mpnet-base-v2"
     model_kwargs = {"device": "cpu"}
     embeddings = HuggingFaceEmbeddings(
-        model_name=embedding_model_name,
-        model_kwargs=model_kwargs
+        model_name=embedding_model_name, model_kwargs=model_kwargs
     )
 
     # Create FAISS vector store
-    vectorstore = FAISS.from_texts([v for v in [v for k, v in split_docs.items()]], embeddings)
+    vectorstore = FAISS.from_texts(
+        [v for v in [v for k, v in split_docs.items()]], embeddings
+    )
 
     # Save and reload the vector store
     vectorstore.save_local("faiss_index_")
-    persisted_vectorstore = FAISS.load_local("faiss_index_", embeddings, allow_dangerous_deserialization=True)
+    persisted_vectorstore = FAISS.load_local(
+        "faiss_index_", embeddings, allow_dangerous_deserialization=True
+    )
 
     # Create a retriever
     retriever = persisted_vectorstore.as_retriever()
-
-
-

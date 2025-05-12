@@ -4,7 +4,7 @@ from unittest.mock import patch
 import matplotlib.pyplot as plt
 import pytest
 
-from src.APIs.ollama_api import OllamaAPI
+from ms5_ragss.APIs.ollama_api import OllamaAPI
 
 
 class TestOllamaAPI:
@@ -46,6 +46,7 @@ class TestOllamaAPI:
         assert api.check_server_status() is True
 
     pytest.mark.skip(reason="Skip test on GitHub Actions, you can run it locally.")
+
     def test_locally_geological_question(self):
         # check in your local Deltares machine if the API is running with the VPN on
         api = OllamaAPI()

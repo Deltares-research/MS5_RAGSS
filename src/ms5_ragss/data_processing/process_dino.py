@@ -1,5 +1,5 @@
-from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
+from langchain_huggingface import HuggingFaceEmbeddings
 
 from ms5_ragss.data_processing import chunk, webscrape
 
@@ -40,6 +40,4 @@ if __name__ == "__main__":
     )
 
     # Create a retriever
-    retriever = persisted_vectorstore.as_retriever(
-        search_type="mmr"
-    )
+    retriever = persisted_vectorstore.as_retriever()

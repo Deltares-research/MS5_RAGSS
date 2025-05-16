@@ -18,11 +18,13 @@ class TestDeltaresIndexConnection:
 
     def test_search_documents(self, mocker):
         # Mocking the SearchClient and its search method
-        mock_search_client = mocker.patch("src.APIs.deltares_index_connection.SearchClient")
+        mock_search_client = mocker.patch(
+            "ms5_ragss.APIs.deltares_index_connection.SearchClient"
+        )
         mock_search_instance = mock_search_client.return_value
         mock_search_instance.search.return_value = [
             {"id": "1", "content": "Document 1"},
-            {"id": "2", "content": "Document 2"}
+            {"id": "2", "content": "Document 2"},
         ]
 
         with open("api_key.txt", "r") as f:

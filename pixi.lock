@@ -112,6 +112,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.17-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.16-pymin312_hff2d567_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/lcms2-2.17-h717163a_0.conda
@@ -411,6 +412,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.17-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.16-pymin312_hff2d567_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/lcms2-2.17-h72f5680_0.conda
@@ -660,6 +662,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.17-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.16-pymin312_hff2d567_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/lcms2-2.17-h7eeda09_0.conda
@@ -912,6 +915,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.17-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.16-pymin312_hff2d567_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/lcms2-2.17-hbcf6048_0.conda
@@ -1186,6 +1190,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.25-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.23-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/lcms2-2.17-h717163a_0.conda
@@ -1489,6 +1494,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.25-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.23-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/lcms2-2.17-h72f5680_0.conda
@@ -1741,6 +1747,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.25-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.23-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/lcms2-2.17-h7eeda09_0.conda
@@ -1996,6 +2003,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.25-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.23-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/lcms2-2.17-hbcf6048_0.conda
@@ -2274,6 +2282,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.17-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.16-pymin312_hff2d567_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/linux-64/lcms2-2.17-h717163a_0.conda
@@ -2573,6 +2582,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.17-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.16-pymin312_hff2d567_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-64/lcms2-2.17-h72f5680_0.conda
@@ -2822,6 +2832,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.17-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.16-pymin312_hff2d567_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/lcms2-2.17-h7eeda09_0.conda
@@ -3074,6 +3085,7 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-0.3.17-pymin312_hff2d567_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-community-0.3.16-pymin312_hff2d567_1.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-core-0.3.59-pyhd8ed1ab_0.conda
+      - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/langsmith-0.2.11-pyhd8ed1ab_0.conda
       - conda: https://conda.anaconda.org/conda-forge/win-64/lcms2-2.17-hbcf6048_0.conda
@@ -7406,6 +7418,22 @@ packages:
   - pkg:pypi/langchain-core?source=hash-mapping
   size: 284504
   timestamp: 1746653877494
+- conda: https://conda.anaconda.org/conda-forge/noarch/langchain-huggingface-0.2.0-pyh885dcc9_0.conda
+  sha256: b22440d168d0e238c39d05210d64065b71b6e6a9743a9980a244ccba5e4fcb97
+  md5: d4eafb273206517cdc005d9341d9ecdf
+  depends:
+  - huggingface_hub >=0.30.2
+  - langchain-core <1.0.0,>=0.3.59
+  - python >=3.9,<4.0
+  - sentence-transformers >=2.6.0
+  - tokenizers >=0.19.1
+  - transformers >=4.39.0
+  license: MIT
+  license_family: MIT
+  purls:
+  - pkg:pypi/langchain-huggingface?source=hash-mapping
+  size: 27805
+  timestamp: 1746682871462
 - conda: https://conda.anaconda.org/conda-forge/noarch/langchain-text-splitters-0.3.8-pyhd8ed1ab_0.conda
   sha256: 844da81adfd383bbc34396094d2c252abf179c6048f9feae0c1c9cb1e4b7cec5
   md5: 0fcaf9f098a80efcb3fc94450d47a14f
@@ -11715,7 +11743,7 @@ packages:
 - pypi: .
   name: ms5-ragss
   version: 0.1.0
-  sha256: e6fded4d917329d6706e64ea791603cbd5a0681e2df17aad9239aa0a316c39d1
+  sha256: e1e74523a0f1be8d8de4e41d6f542f414222e33f9055f59ff1b8bdb942d51286
   requires_dist:
   - azure-core
   - azure-search-documents

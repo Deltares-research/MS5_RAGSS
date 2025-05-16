@@ -11,8 +11,9 @@ MS5_RAGSS/
 ├── setup.py
 ├── requirements.txt
 ├── src/
-│   ├── __init__.py
-│   ├── main.py
+	└── ms5_ragss/
+		├── __init__.py
+		├── main.py
 ├── tests/
 │   ├── __init__.py
 │   ├── test_main.py

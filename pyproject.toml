@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "MS5_RAGSS"
+name = "ms5_ragss"
 dynamic = ["version"]
 maintainers = []
 description = "A project for connecting and searching Deltares index."
@@ -32,6 +32,7 @@ dependencies = [
     "matplotlib", 
     "pillow", 
     "pymupdf",
+	"faiss-cpu",
 ]
 
 [project.urls]
@@ -40,14 +41,10 @@ Repository = "https://github.com/Deltares-research/MS5_RAGSS"
 Issues = "https://github.com/Deltares-research/MS5_RAGSS/issues"
 
 [tool.hatch.version]
-path = "src/__init__.py"
+path = "src/ms5_ragss/__init__.py"
 
 [tool.hatch.build.targets.sdist]
-only-include = ["src", "tests"]
-
-[tool.hatch.build.targets.wheel]
-ignore-vcs = true
-include = ["src/**"]
+only-include = ["src/ms5_ragss", "tests"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
@@ -66,14 +63,14 @@ ruff = "*"
 sphinx = "*"
 pip = "*"
 langchain = "*"
-pydantic = "*"
-ollama = "*"
-ollama-python = "*"
-transformers = ">=4.51.3,<5"
-pytorch = "*"
+langchain-community = "*"
+langchain-huggingface = "*"
+bs4 = "*"
+sentence-transformers = "*"
+
 
 [tool.pixi.pypi-dependencies]
-MS5_RAGSS = { path = ".", editable = true }
+ms5_ragss = { path = ".", editable = true }
 
 [tool.pixi.tasks]
 test = "python -m pytest --verbose --cov=src --cov-report xml --cov-report term"

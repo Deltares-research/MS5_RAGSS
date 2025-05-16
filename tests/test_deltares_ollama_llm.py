@@ -37,7 +37,12 @@ class TestDeltaresOllamaLLM:
         )
         # 2. Prepare your chat history
         messages = []
-        messages.append([SystemMessage(content="You are a helpful assistant."),HumanMessage(content="What is the capital of France?")])
+        messages.append(
+            [
+                SystemMessage(content="You are a helpful assistant."),
+                HumanMessage(content="What is the capital of France?"),
+            ]
+        )
 
         # 3. Generate a response
         result = llm_instance.generate(messages)

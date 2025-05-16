@@ -1,36 +1,41 @@
-import requests
 import json
-from typing import List, Optional, Any
-from pydantic import BaseModel
+from typing import Any, List, Optional
+
+import requests
 from langchain.chat_models.base import BaseChatModel
 from langchain.schema import (
     AIMessage,
+    ChatGeneration,
+    ChatResult,
     HumanMessage,
     SystemMessage,
-    ChatResult,
-    ChatGeneration,
 )
+from pydantic import BaseModel
 
 
 class Metadata(BaseModel):
     context_window: int = 4096
 
+
 class DeltaresOllamaLLM(BaseChatModel):
     """A LangChain wrapper around your own HTTP‐serving chat model."""
-    base_url: str                  # e.g. "https://api.mycompany.ai"
-    model_name: str                # e.g. "my‐finetuned‐gpt"
-    metadata: Metadata = Metadata()
-    headers: Optional[dict] = None # e.g. {"Authorization": "Bearer ..."}
 
-    def _generate(self, messages: List[List[SystemMessage | HumanMessage | AIMessage]],
-        stop: Optional[List[str]] = None, **kwargs: Any,) -> ChatResult:
+    base_url: str  # e.g. "https://api.mycompany.ai"
+    model_name: str  # e.g. "my‐finetuned‐gpt"
+    metadata: Metadata = Metadata()
+    headers: Optional[dict] = None  # e.g. {"Authorization": "Bearer ..."}
+
+    def _generate(
+        self,
+        messages: List[List[SystemMessage | HumanMessage | AIMessage]],
+        stop: Optional[List[str]] = None,
+        **kwargs: Any,
+    ) -> ChatResult:
         # 1. Build the payload in your server’s expected format
-        # messages  
+        # messages
         payload = {
             "model": self.model_name,
-            "prompt" : "".join(
-                [message.content for message in messages]
-            ),
+            "prompt": "".join([message.content for message in messages]),
             "stream": False,
         }
 

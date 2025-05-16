@@ -33,7 +33,9 @@ class TestDeltaresIndexConnection:
                 }
             ]
         }
-        mocker.patch.object(deltares_connection.client, "search", return_value=mock_response)
+        mocker.patch.object(
+            deltares_connection.client, "search", return_value=mock_response
+        )
 
         query = "test"
         results = deltares_connection.search_documents(query)

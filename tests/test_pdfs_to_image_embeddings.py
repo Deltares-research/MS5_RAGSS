@@ -5,7 +5,6 @@ from PIL import Image
 from src.pdfs_to_image_embeddings import ImageEmbeddingsFromPdfCollection
 
 
-
 def test_workflow():
 
     # Initialize the class

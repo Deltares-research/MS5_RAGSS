@@ -68,6 +68,7 @@ def test_parse_soups_no_main_found():
     else:
         assert False, "Expected AttributeError when main_content is None"
 
+
 def test_scrape():
     ws = WebScraper("http://test.com")
     ws.get_links_from_soup = MagicMock(return_value=["link1", "link2"])

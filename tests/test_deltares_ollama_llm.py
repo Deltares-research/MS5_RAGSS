@@ -1,5 +1,8 @@
 import pytest
-from src.LLMs.Deltares_LLMs import DeltaresOllamaLLM, Metadata
+import os
+
+from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM, Metadata
+from langchain.schema import SystemMessage, HumanMessage
 
 MODELS = [
     "gemma3:27b",
@@ -19,25 +22,25 @@ MODELS = [
 ]
 host = "https://chat-api.directory.intra"
 
+
+@pytest.mark.skipif(
+    "GITHUB_ACTIONS" in os.environ,
+    reason="Skip test on GitHub Actions, you can run it locally.",
+)
 class TestDeltaresOllamaLLM:
-
-    @pytest.fixture
-    def llm_instance(self):
-        return DeltaresOllamaLLM()
-
-    def test_set_up(self, llm_instance):
-        model_name = MODELS[0]  # Use the first model for testing
-        llm_instance.set_up(model_name, host)
-
-        assert llm_instance.model_name == model_name
-        assert llm_instance.client is None  # Replace with actual client setup check if implemented
-    
-    def test_call(self, llm_instance):
+    def test_call(self):
         model_name = MODELS[0]
-        llm_instance.set_up(model_name, host)
-        prompt = "What is the capital of France?"
-        response = llm_instance._call(prompt)
-        assert isinstance(response.message.content, str)
-        assert "Paris" in response.message.content  # Check if the response contains the expected answer
-        assert len(response.message.content) > 0
+        llm_instance = DeltaresOllamaLLM(
+            base_url=host,
+            model_name=model_name,
+            metadata=Metadata(context_window=4096),
+        )
+        # 2. Prepare your chat history
+        messages = []
+        messages.append([SystemMessage(content="You are a helpful assistant."),HumanMessage(content="What is the capital of France?")])
 
+        # 3. Generate a response
+        result = llm_instance.generate(messages)
+
+        # 4. Extract and print the assistant’s reply
+        assert "paris" in result.generations[0][0].text.lower()

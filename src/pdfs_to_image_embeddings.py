@@ -1,29 +1,33 @@
-import pymupdf  # PyMuPDF
 import io
-from PIL import Image
 import os
+
+import pymupdf  # PyMuPDF
 import torch
-from transformers import CLIPProcessor, CLIPModel
+from PIL import Image
+from transformers import CLIPModel, CLIPProcessor
 
 
 class ImageEmbeddingsFromPdfCollection:
     def __init__(self, pdf_path: str, destination_path: str = None):
         self.pdf_path = pdf_path
         self.pdf_files = []
-        self.destination_path = destination_path if destination_path else os.path.join(pdf_path, "extracted_images")
+        self.destination_path = (
+            destination_path
+            if destination_path
+            else os.path.join(pdf_path, "extracted_images")
+        )
         if not os.path.exists(self.destination_path):
             os.makedirs(self.destination_path)
         self.images = {}
         self.embeddings = {}
 
-    
     def get_all_pdfs_from_path(self):
         """
         Get all PDF files from the specified path.
         """
         for root, dirs, files in os.walk(self.pdf_path):
             for file in files:
-                if file.endswith('.pdf'):
+                if file.endswith(".pdf"):
                     self.pdf_files.append(os.path.join(root, file))
 
     def extract_images(self):
@@ -32,7 +36,7 @@ class ImageEmbeddingsFromPdfCollection:
         """
         for pdf_file in self.pdf_files:
             self.extract_images_from_pdf(pdf_file)
-    
+
     def extract_images_from_pdf(self, file_path: str):
         # create a directory for the extracted images in the destination path and name it after the PDF file
         pdf_name = os.path.splitext(os.path.basename(file_path))[0]
@@ -49,7 +53,9 @@ class ImageEmbeddingsFromPdfCollection:
             image_list = page.get_images(full=True)  # get images on the page
             # printing number of images found in this page
             if image_list:
-                print(f"[+] Found a total of {len(image_list)} images on page {page_index}")
+                print(
+                    f"[+] Found a total of {len(image_list)} images on page {page_index}"
+                )
             else:
                 print("[!] No images found on page", page_index)
             for image_index, img in enumerate(image_list, start=1):
@@ -69,7 +75,7 @@ class ImageEmbeddingsFromPdfCollection:
                 self.images[pdf_name][image_name] = Image.open(io.BytesIO(image_bytes))
                 print(f"[+] Image saved as {image_path}")
         pdf_file.close()
-    
+
     def get_image_embeddings(self):
         """
         Get image embeddings for all extracted images.
@@ -77,7 +83,7 @@ class ImageEmbeddingsFromPdfCollection:
         # Load the CLIP model and processor
         self.model = CLIPModel.from_pretrained("openai/clip-vit-base-patch16")
         self.processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch16")
-        
+
         for pdf_name, images in self.images.items():
             for image_name, image in images.items():
                 # Preprocess the image; we only need pixel_values
@@ -87,7 +93,7 @@ class ImageEmbeddingsFromPdfCollection:
                     image_embeddings = self.model.get_image_features(**inputs)
                 # Save the embeddings
                 self.embeddings[image_name] = image_embeddings
-    
+
     def from_embeddings_to_vectorstore(self):
         """
         Convert the embeddings to a vector store.

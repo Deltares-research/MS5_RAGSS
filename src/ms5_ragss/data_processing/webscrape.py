@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
 import requests
@@ -34,6 +35,8 @@ class WebScraper:
         # Attributes to store visited URLs and content
         self.pages_to_visit = set([url])
         self.visited = set()
+
+        # Attributes to store scraped content
         self.content = {}
         self.soups = {}
 
@@ -113,3 +116,46 @@ class WebScraper:
                 if limit and iteration_counter >= limit:
                     print(f"Limit of {limit} iterations reached.")
                     break
+
+    def save_soups(self, filename: str):
+        """
+        Save the scraped soups to a file.
+        """
+        file = Path(filename).with_suffix(".html")
+        with open(file, "w", encoding="utf-8") as f:
+            for title, soup in self.soups.items():
+                f.write(f"<!-- Title: {title} -->\n")
+                f.write(soup.prettify())
+                f.write("\n\n")
+
+    def load_soups(self, filename: str):
+        """
+        Load soups from a file saved by save_soups.
+
+        Parameters
+        ----------
+        filename : str
+            The name of the file to load soups from.
+
+        Notes
+        -----
+        (1) The attribute soups is overwritten with the loaded soups.
+
+        (2) The file should contain HTML content with title comments indicating the
+        title of each soup. The format should be:
+
+        <!-- Title: <title> -->
+
+        Files save using the method save_soups can be loaded using this method.
+        """
+        self.soups = {}
+        with open(filename, "r", encoding="utf-8") as f:
+            content = f.read()
+            # Split by title comments
+            parts = re.split(r"<!-- Title: (.*?) -->", content)
+            # parts[0] is before the first title, skip it
+            for i in range(1, len(parts), 2):
+                title = parts[i].strip()
+                soup_html = parts[i + 1].strip()
+                soup = BeautifulSoup(soup_html, "html.parser")
+                self.soups[title] = soup

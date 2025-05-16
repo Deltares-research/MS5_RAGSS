@@ -98,19 +98,22 @@ class TestGeolabSuiteApi:
         )
 
 
-# skipon GitHub Actions
-@pytest.mark.skipif(
-    "GITHUB_ACTIONS" in os.environ,
-    reason="Skip test on GitHub Actions, you can run it locally.",
-)
 class TestGeolabSuiteApiWithoutMock:
 
+    @pytest.mark.skipif(
+        "GITHUB_ACTIONS" in os.environ,
+        reason="Skip test on GitHub Actions, you can run it locally.",
+    )
     def test_get_data_with_project_number(self):
         api = GeolabSuiteApi()
         response = api.get_metadata("geodata", params={"projectNumber": "340800"})
         assert response is not None
         assert isinstance(response, list)
 
+    @pytest.mark.skipif(
+        "GITHUB_ACTIONS" in os.environ,
+        reason="Skip test on GitHub Actions, you can run it locally.",
+    )
     def test_get_data_with_date_range(self):
         api = GeolabSuiteApi()
         response = api.get_metadata(
@@ -120,6 +123,10 @@ class TestGeolabSuiteApiWithoutMock:
         assert response is not None
         assert isinstance(response, list)
 
+    @pytest.mark.skipif(
+        "GITHUB_ACTIONS" in os.environ,
+        reason="Skip test on GitHub Actions, you can run it locally.",
+    )
     def test_get_data_with_bounding_box(self):
         api = GeolabSuiteApi()
         bounding_box = "2.0,[(0.0,20.0),(20.0,20.0),(20.0,0.0),(0.0,0.0)]"
@@ -128,6 +135,10 @@ class TestGeolabSuiteApiWithoutMock:
         assert response is not None
         assert isinstance(response, list)
 
+    @pytest.mark.skipif(
+        "GITHUB_ACTIONS" in os.environ,
+        reason="Skip test on GitHub Actions, you can run it locally.",
+    )
     def test_get_data_with_soil_type(self):
         api = GeolabSuiteApi()
         response = api.get_metadata("geodata", params={"soilType": "zand"})
@@ -135,6 +146,10 @@ class TestGeolabSuiteApiWithoutMock:
         assert response is not None
         assert isinstance(response, list)
 
+    @pytest.mark.skipif(
+        "GITHUB_ACTIONS" in os.environ,
+        reason="Skip test on GitHub Actions, you can run it locally.",
+    )
     def test_get_data_with_test_type(self):
         api = GeolabSuiteApi()
         response = api.get_metadata("geodata", params={"testType": "DS"})
@@ -142,6 +157,10 @@ class TestGeolabSuiteApiWithoutMock:
         assert response is not None
         assert isinstance(response, list)
 
+    @pytest.mark.skipif(
+        "GITHUB_ACTIONS" in os.environ,
+        reason="Skip test on GitHub Actions, you can run it locally.",
+    )
     def test_get_data_with_phase(self):
         api = GeolabSuiteApi()
         response = api.get_metadata("geodata", params={"phase": "TABLAB_PDF"})
@@ -149,6 +168,10 @@ class TestGeolabSuiteApiWithoutMock:
         assert response is not None
         assert isinstance(response, list)
 
+    @pytest.mark.skipif(
+        "GITHUB_ACTIONS" in os.environ,
+        reason="Skip test on GitHub Actions, you can run it locally.",
+    )
     def test_get_files_from_metadata(self):
         api = GeolabSuiteApi()
         # send an actual request to the API

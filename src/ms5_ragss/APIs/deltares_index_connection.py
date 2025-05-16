@@ -7,7 +7,7 @@ class DeltaresIndexConnection:
         self.client = SearchClient(
             endpoint=endpoint,
             index_name=index_name,
-            credential=AzureKeyCredential(api_key)
+            credential=AzureKeyCredential(api_key),
         )
 
     def search_documents(self, query: str):

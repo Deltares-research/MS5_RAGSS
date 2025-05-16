@@ -30,6 +30,8 @@ dependencies = [
     "azure-core",
     "azure-search-documents",
     "matplotlib", 
+    "pillow", 
+    "pymupdf",
 	"faiss-cpu",
 ]
 

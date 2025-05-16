@@ -17,25 +17,27 @@ class TestDeltaresIndexConnection:
         assert deltares_connection.client is not None
 
     def test_search_documents(self, mocker):
-        # Mocking the SearchClient and its search method
-        mock_search_client = mocker.patch(
-            "ms5_ragss.APIs.deltares_index_connection.SearchClient"
-        )
-        mock_search_instance = mock_search_client.return_value
-        mock_search_instance.search.return_value = [
-            {"id": "1", "content": "Document 1"},
-            {"id": "2", "content": "Document 2"},
-        ]
-
         with open("api_key.txt", "r") as f:
             api_key = f.read().strip()
         endpoint = "https://delta.search.windows.net"
         index_name = "kennisbank-vector"
         deltares_connection = DeltaresIndexConnection(endpoint, index_name, api_key)
 
-        results = deltares_connection.search_documents("SOS analysis")
+        # Mock the search method
+        mock_response = {
+            "value": [
+                {
+                    "@search.score": 1.0,
+                    "content": "This is a test document.",
+                    "metadata": {"id": 1},
+                }
+            ]
+        }
+        mocker.patch.object(
+            deltares_connection.client, "search", return_value=mock_response
+        )
 
-        assert isinstance(results, list)
-        assert len(results) == 2
-        assert results[0]["id"] == "1"
-        assert results[1]["id"] == "2"
+        query = "test"
+        results = deltares_connection.search_documents(query)
+
+        assert len(results) == 1

@@ -35,35 +35,41 @@ if __name__ == "__main__":
     split_docs = chunk.chunk_text(scraper_dino.content, 1000, 250)
 
     # Load embedding model
-    embedding_model_name = "sentence-transformers/all-mpnet-base-v2"
+    embedding_model_name = "intfloat/multilingual-e5-large"
     model_kwargs = {"device": "cpu"}
     embeddings = HuggingFaceEmbeddings(
         model_name=embedding_model_name, model_kwargs=model_kwargs
     )
 
-    # Create FAISS vector store
-    all_text = []
-    for doc in split_docs:
-        all_text += doc
-    vectorstore = FAISS.from_texts(all_text, embeddings)
+    if Path("faiss_index_").is_dir():
+        # Load the existing FAISS index
+        persisted_vectorstore = FAISS.load_local(
+            "faiss_index_", embeddings, allow_dangerous_deserialization=True
+        )
+    else:
+        # Create FAISS vector store
+        all_text = []
+        for doc in split_docs:
+            all_text += doc
+        vectorstore = FAISS.from_texts(all_text, embeddings)
 
-    # Save and reload the vector store
-    vectorstore.save_local("faiss_index_")
-    persisted_vectorstore = FAISS.load_local(
-        "faiss_index_", embeddings, allow_dangerous_deserialization=True
-    )
+        # Save the vector store
+        vectorstore.save_local("faiss_index_")
 
     # Create a retriever
-    retriever = persisted_vectorstore.as_retriever()
+    retriever = persisted_vectorstore.as_retriever(k=6)
 
     # Load LLM model
     llm = OllamaLLM(model="llama3.2:latest", temperature=0.1, max_tokens=512)
 
     # Create a RetrievalQA chain using llama3.2
     system_prompt = (
-        "You are a geologist that uses the given context to answer the question. "
-        "If you don't know the answer, say you don't know. "
-        "Use four sentence maximum and keep the answer concise. "
+        "Je bent een geoloog die de gebruiker helpt met het beantwoorden van "
+        "vragen over geologische formaties, lagen en laagpakketten in Nederland. Je hebt"
+        " toegang tot een database met informatie over de stratigrafische nomenclator van "
+        "de boven Noordzee-groep. Je kunt deze informatie gebruiken om vragen te beantwoorden. "
+        "Als je het antwoord niet weet, zeg dan dat je het niet weet. "
+        "Als je een bron gebruikt, geef dan de naam van de laag en de naam van de formaties " 
         "Context: {context}"
     )
     prompt = ChatPromptTemplate.from_messages(
@@ -75,5 +81,5 @@ if __name__ == "__main__":
     question_answer_chain = create_stuff_documents_chain(llm, prompt)
     chain = create_retrieval_chain(retriever, question_answer_chain)
 
-    reply = chain.invoke({"input": "Tot welke formaties behoren Mariene afzettingen in west nederland?"})
-    print(reply['answer'])
+    reply = chain.invoke({"input": "Uit welk materiaal bestaat de Formatie van Beegden vooral?"})
+    print('\n\n\nQ: ' + reply['input'] + ':\n\nA: ' + reply['answer'])

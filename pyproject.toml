@@ -71,6 +71,7 @@ sentence-transformers = "*"
 
 [tool.pixi.pypi-dependencies]
 ms5_ragss = { path = ".", editable = true }
+langchain-ollama = "*"
 
 [tool.pixi.tasks]
 test = "python -m pytest --verbose --cov=src --cov-report xml --cov-report term"

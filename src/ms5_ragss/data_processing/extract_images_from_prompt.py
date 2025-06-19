@@ -31,14 +31,8 @@ def sort_files_relevant_to_topic(source_folder, text_prompts, threshold=0.28):
         text_embeds /= text_embeds.norm(dim=-1, keepdim=True)
 
     # Walk through the source folder
-    allowed_exts = {".jpg", ".jpeg", ".png", ".bmp", ".tiff"}
-    for img_path in source.rglob("*"):
-        
-        if not img_path.is_file(): 
-            continue
-        if img_path.suffix.lower() not in allowed_exts:
-            continue
-
+    image_paths = list(source.rglob("*.jpeg"))
+    for img_path in image_paths:
         # Embed this image
         img = preprocess(Image.open(img_path).convert("RGB")).unsqueeze(0).to(device)
         with torch.no_grad():
@@ -51,7 +45,7 @@ def sort_files_relevant_to_topic(source_folder, text_prompts, threshold=0.28):
     return relevant_images
 
 if __name__ == "__main__":
-    source_folder = "P:/11211476-ragss/database"
+    source_folder = "P:/11211476-ragss/image_database"
     text_prompts = [
         "2D geological schematic",
         "geology cross-section diagram",

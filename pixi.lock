@@ -11052,7 +11052,7 @@ packages:
 - pypi: .
   name: ms5-ragss
   version: 0.1.0
-  sha256: fe2479fe3cf7e8a93d1c3cda038b8287b7fbc1da3b3dbc892d054a0a3e7e66be
+  sha256: 0990b485a34ccf56baf6b48b7bb76d65e39f947445c6a61aeba5c7a9105e1acc
   requires_dist:
   - azure-core
   - azure-search-documents

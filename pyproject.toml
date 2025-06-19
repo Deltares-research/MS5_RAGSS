@@ -98,6 +98,9 @@ markers = [
 	"integrationtest: test of multiple components",
 ]
 
+[tool.hatch.metadata]
+allow-direct-references = true
+
 [tool.coverage.report]
 exclude_lines = [
   "pragma: no cover",

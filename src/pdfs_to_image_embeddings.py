@@ -1,23 +1,10 @@
 import io
 import os
-import numpy as np
-import pathlib
 
 import pymupdf  # PyMuPDF
 import torch
 from PIL import Image
 from transformers import CLIPModel, CLIPProcessor
-from langchain_community.docstore.in_memory import InMemoryDocstore
-from langchain_community.vectorstores import FAISS
-import faiss
-from langchain_huggingface import HuggingFaceEmbeddings
-from transformers import pipeline, BlipProcessor, BlipForConditionalGeneration
-
-# Option A: Using the transformers pipeline (simplest)
-_captioner = pipeline(
-    task="image-to-text",
-    model="Salesforce/blip-image-captioning-large",
-)
 
 
 class ImageEmbeddingsFromPdfCollection:
@@ -38,9 +25,10 @@ class ImageEmbeddingsFromPdfCollection:
         """
         Get all PDF files from the specified path.
         """
-
-        self.pdf_files = list(pathlib.Path(self.pdf_path).rglob("*.pdf"))
-
+        for root, dirs, files in os.walk(self.pdf_path):
+            for file in files:
+                if file.endswith(".pdf"):
+                    self.pdf_files.append(os.path.join(root, file))
 
     def extract_images(self):
         """
@@ -49,40 +37,27 @@ class ImageEmbeddingsFromPdfCollection:
         for pdf_file in self.pdf_files:
             self.extract_images_from_pdf(pdf_file)
 
-    def extract_images_from_pdf(self, file_path: pathlib.Path):
+    def extract_images_from_pdf(self, file_path: str):
         # create a directory for the extracted images in the destination path and name it after the PDF file
-        new_path = file_path.parts
-        # get all paths exept the base one so that we copy images in a similar structure
-        old_path = pathlib.Path(self.pdf_path).parts
-        # collect only the new path that is not the base path via reverse intersection
-        # remove .pdf from new_path
-        new_path_update = []
-        for part in new_path:
-            if part.endswith('.pdf'):
-                part = part[:-4]  # remove .pdf extension
-            new_path_update.append(part)
-        new_path = new_path_update
-        extra_path = set(new_path) - set(old_path)
-        # remoev .pdf extension from the file name
-        # extra path as path and not as a list
-        extra_path = str(os.path.join(*extra_path))
-        pdf_dir = os.path.join(self.destination_path, extra_path)
-        # get the PDF file name without extension
-        pdf_name = file_path.stem
+        pdf_name = os.path.splitext(os.path.basename(file_path))[0]
+        pdf_dir = os.path.join(self.destination_path, pdf_name)
         self.images[pdf_name] = {}
         if not os.path.exists(pdf_dir):
             os.makedirs(pdf_dir)
         # open the file
-        try:
-            pdf_file = pymupdf.open(file_path)
-        except Exception as e:
-            print(f"Error opening PDF file {file_path}: {e}")
-            return
+        pdf_file = pymupdf.open(file_path)
         # iterate over PDF pages
         for page_index in range(len(pdf_file)):
             # get the page itself
             page = pdf_file.load_page(page_index)  # load the page
             image_list = page.get_images(full=True)  # get images on the page
+            # printing number of images found in this page
+            if image_list:
+                print(
+                    f"[+] Found a total of {len(image_list)} images on page {page_index}"
+                )
+            else:
+                print("[!] No images found on page", page_index)
             for image_index, img in enumerate(image_list, start=1):
                 # get the XREF of the image
                 xref = img[0]
@@ -98,6 +73,31 @@ class ImageEmbeddingsFromPdfCollection:
                     image_file.write(image_bytes)
                 # save the image in memory
                 self.images[pdf_name][image_name] = Image.open(io.BytesIO(image_bytes))
+                print(f"[+] Image saved as {image_path}")
         pdf_file.close()
 
+    def get_image_embeddings(self):
+        """
+        Get image embeddings for all extracted images.
+        """
+        # Load the CLIP model and processor
+        self.model = CLIPModel.from_pretrained("openai/clip-vit-base-patch16")
+        self.processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch16")
 
+        for pdf_name, images in self.images.items():
+            for image_name, image in images.items():
+                # Preprocess the image; we only need pixel_values
+                inputs = self.processor(images=image, return_tensors="pt", padding=True)
+                with torch.no_grad():
+                    # Use the vision‐only API
+                    image_embeddings = self.model.get_image_features(**inputs)
+                # Save the embeddings
+                self.embeddings[image_name] = image_embeddings
+
+    def from_embeddings_to_vectorstore(self):
+        """
+        Convert the embeddings to a vector store.
+        """
+        # This is a placeholder for the actual implementation
+        # You can use any vector store library of your choice
+        pass

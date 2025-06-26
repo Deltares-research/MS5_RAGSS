@@ -67,7 +67,6 @@ langchain-community = "*"
 langchain-huggingface = "*"
 bs4 = "*"
 sentence-transformers = "*"
-pypdf = "*"
 
 
 [tool.pixi.pypi-dependencies]

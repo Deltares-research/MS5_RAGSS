@@ -1,4 +1,7 @@
-from langchain_community.document_loaders import PyPDFLoader
+from uuid import uuid4
+
+from langchain_community.document_loaders import PyMuPDFLoader
+from langchain_core.documents import Document
 
 from ms5_ragss.data_processing.chunk import chunk_text
 
@@ -28,10 +31,17 @@ def load_and_split_pdfs(
     all_chunks = []
 
     for pdf_file in pdf_files:
-        loader = PyPDFLoader(pdf_file)
+        loader = PyMuPDFLoader(pdf_file)
         documents = loader.load()
-        text_content = [doc.page_content for doc in documents]
-        chunks = chunk_text(text_content, chunk_size, chunk_overlap)
-        all_chunks.append(chunks)
+        chunks = chunk_text(documents, chunk_size, chunk_overlap)
+        all_chunks += chunks
 
     return all_chunks
+
+
+def index_documents(documents: list[Document]) -> list[Document]:
+    """
+    Generate unique UUIDs for each document in the list.
+    """
+    uuids = [str(uuid4()) for _ in range(len(documents))]
+    return uuids

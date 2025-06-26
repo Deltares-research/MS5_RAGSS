@@ -1,13 +1,17 @@
+import asyncio
 from pathlib import Path
 
+import faiss
 from langchain.chains import create_retrieval_chain
 from langchain.chains.combine_documents import create_stuff_documents_chain
+from langchain_community.docstore.in_memory import InMemoryDocstore
 from langchain_community.vectorstores import FAISS
+from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_ollama import OllamaLLM
 
-from ms5_ragss.data_processing import chunk, pdf_docs, webscrape
+from ms5_ragss.data_processing import chunk, documents, webscrape
 
 reset_vectorstore = True  # Set to True to reset the vector store
 
@@ -36,18 +40,17 @@ if __name__ == "__main__":
     scraper_dino.parse_soups()
 
     # Split the document into chunks
-    split_dino = chunk.chunk_text(scraper_dino.content)
-    split_pdfs = pdf_docs.load_and_split_pdfs(
+    split_dino = chunk.chunk_text(scraper_dino.content, source="dinoloket")
+    split_pdfs = documents.load_and_split_pdfs(
         [
-            r"p:\11211476-ragss\database\literature_reports\books_pdf\geology_of_the_netherlands_2025.pdf"
+            r"p:\11211476-ragss\database\literature_reports\Literature Hijma\Hijma papers\2025_Hijmaetal_Nature.pdf"
         ]
     )
-    split_docs = split_dino + split_pdfs[0]
+    split_docs = split_pdfs + split_dino
+    doc_ids = documents.index_documents(split_docs)
 
     # Load embedding model
-    embedding_model_name = (
-        "intfloat/multilingual-e5-large"  # "jinaai/jina-embeddings-v3"
-    )
+    embedding_model_name = "Qwen/Qwen3-Embedding-0.6B"  # "intfloat/multilingual-e5-large"  # "jinaai/jina-embeddings-v3"
     model_kwargs = {"device": "cpu", "trust_remote_code": True}
     embeddings = HuggingFaceEmbeddings(
         model_name=embedding_model_name, model_kwargs=model_kwargs
@@ -60,13 +63,20 @@ if __name__ == "__main__":
         )
     else:
         # Create FAISS vector store
-        all_text = []
-        for doc in split_docs:
-            all_text += doc
-        vectorstore = FAISS.from_texts(all_text, embeddings)
+        index = faiss.IndexFlatL2(len(embeddings.embed_query("test")))
+        vector_store = FAISS(
+            embedding_function=embeddings,
+            index=index,
+            docstore=InMemoryDocstore(),
+            index_to_docstore_id={},
+        )
+        vector_store_coroutine = vector_store.aadd_documents(
+            documents=split_docs, ids=doc_ids
+        )
+        result = asyncio.run(vector_store_coroutine)
 
         # Save the vector store
-        vectorstore.save_local("faiss_index_")
+        vector_store.save_local("faiss_index_")
 
     # Create a retriever. Search kwargs are based on trial and error, these seem to work
     # well for the current dataset.
@@ -82,12 +92,14 @@ if __name__ == "__main__":
     # to avoid (time-consuming) thinking steps. Remove this line for a more thorough
     # answer and reasoned thinking steps.
     system_prompt = (
-        "Je bent een geoloog die de gebruiker helpt met het beantwoorden van "
-        "vragen over geologische formaties, lagen en laagpakketten in Nederland. Je hebt"
-        " toegang tot een database met informatie over de stratigrafische nomenclator van "
-        "de boven Noordzee-groep. Je kunt deze informatie gebruiken om vragen te beantwoorden. "
-        "Als je het antwoord niet weet, zeg dan dat je het niet weet. "
-        "Als je een bron gebruikt, geef dan de naam van de laag en de naam van de formaties "
+        "You are an expert earth scientist and a helpful assistant. "
+        "You will be given a context and a question or statement. "
+        "You will answer the question or react to the statement based on the context. "
+        "Try to keep your answer concise and to the point. "
+        "If the context does not contain enough information to answer the question, "
+        "you will say that you do not know or are not certain of the answer. "
+        "You will not make up answers or provide information that is not in the context. "
+        "You will not provide any additional information that is not in the context. "
         "Context: {context} "
         "/no_think"
     )
@@ -100,5 +112,9 @@ if __name__ == "__main__":
     question_answer_chain = create_stuff_documents_chain(llm, prompt)
     chain = create_retrieval_chain(retriever, question_answer_chain)
 
-    reply = chain.invoke({"input": "Waar bestaat de formatie van Nieuwkoop uit?"})
+    reply = chain.invoke(
+        {
+            "input": "Summarize the most important findings of Marc Hijma and his peers on holocene sea level rise"
+        }
+    )
     print("\n\n\nQ: " + reply["input"] + ":\n\nA: " + reply["answer"])

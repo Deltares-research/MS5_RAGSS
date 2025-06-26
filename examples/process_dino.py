@@ -46,7 +46,7 @@ if __name__ == "__main__":
             r"p:\11211476-ragss\database\literature_reports\Literature Hijma\Hijma papers\2025_Hijmaetal_Nature.pdf"
         ]
     )
-    split_docs = split_pdfs + split_dino
+    split_docs = split_pdfs #+ split_dino
     doc_ids = documents.index_documents(split_docs)
 
     # Load embedding model
@@ -82,12 +82,12 @@ if __name__ == "__main__":
 
     # Create a retriever. Search kwargs are based on trial and error, these seem to work
     # well for the current dataset.
-    retriever = vectorstore.as_retriever(
+    retriever = vector_store.as_retriever(
         search_type="similarity_score_threshold",
         search_kwargs={"score_threshold": 0.7, "k": 16},
     )
 
-    # Load LLM model
+    # Load LLM model. Make sure Ollama is running and the model is available locally.
     llm = OllamaLLM(model="qwen3:latest", temperature=0.2, max_tokens=512)
 
     # Create a RetrievalQA chain using qwen3 model. Added /no_think to the system prompt
@@ -97,7 +97,6 @@ if __name__ == "__main__":
         "You are an expert earth scientist and a helpful assistant. "
         "You will be given a context and a question or statement. "
         "You will answer the question or react to the statement based on the context. "
-        "Try to keep your answer concise and to the point. "
         "If the context does not contain enough information to answer the question, "
         "you will say that you do not know or are not certain of the answer. "
         "You will not make up answers or provide information that is not in the context. "

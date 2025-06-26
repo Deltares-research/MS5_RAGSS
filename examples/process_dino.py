@@ -50,10 +50,12 @@ if __name__ == "__main__":
     doc_ids = documents.index_documents(split_docs)
 
     # Load embedding model
-    embedding_model_name = "Qwen/Qwen3-Embedding-0.6B"  # "intfloat/multilingual-e5-large"  # "jinaai/jina-embeddings-v3"
-    model_kwargs = {"device": "cpu", "trust_remote_code": True}
+    embedding_model_name = (
+        "intfloat/multilingual-e5-large"  # "Qwen/Qwen3-Embedding-0.6B"
+    )
+    model_kwargs = {"device": "cpu", "trust_remote_code": False}
     embeddings = HuggingFaceEmbeddings(
-        model_name=embedding_model_name, model_kwargs=model_kwargs
+        model_name=embedding_model_name, model_kwargs=model_kwargs, show_progress=True
     )
 
     if Path("faiss_index_").is_dir() and not reset_vectorstore:
@@ -118,3 +120,4 @@ if __name__ == "__main__":
         }
     )
     print("\n\n\nQ: " + reply["input"] + ":\n\nA: " + reply["answer"])
+    print(1)

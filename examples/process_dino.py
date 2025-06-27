@@ -96,7 +96,7 @@ if __name__ == "__main__":
     system_prompt = (
         "You are an expert earth scientist and a helpful assistant. "
         "You will be given a context and a question or statement. "
-        "You will answer the question or react to the statement based on the context. "
+        "You will thorougly answer the question or react to the statement based on the context. "
         "If the context does not contain enough information to answer the question, "
         "you will say that you do not know or are not certain of the answer. "
         "You will not make up answers or provide information that is not in the context. "
@@ -115,7 +115,7 @@ if __name__ == "__main__":
 
     reply = chain.invoke(
         {
-            "input": "Summarize the most important findings of Marc Hijma and his peers on holocene sea level rise"
+            "input": "How are the findings of the 2025 Hijma et al. paper different from previous studies"
         }
     )
     print("\n\n\nQ: " + reply["input"] + ":\n\nA: " + reply["answer"])

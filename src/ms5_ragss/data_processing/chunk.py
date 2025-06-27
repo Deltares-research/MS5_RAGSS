@@ -109,7 +109,7 @@ def _(
 @chunk_text.register
 def _(text: Document, chunk_size: int = 500, chunk_overlap: int = 200):
     """
-    Implementation of chunk_text for langchain Document objects.
+    Implementation of chunk_text of a single langchain Document object.
     """
     text_splitter = RecursiveCharacterTextSplitter(
         chunk_size=chunk_size,

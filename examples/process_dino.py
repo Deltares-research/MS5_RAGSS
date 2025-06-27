@@ -1,17 +1,14 @@
 import asyncio
 from pathlib import Path
 
-import faiss
 from langchain.chains import create_retrieval_chain
 from langchain.chains.combine_documents import create_stuff_documents_chain
-from langchain_community.docstore.in_memory import InMemoryDocstore
-from langchain_community.vectorstores import FAISS
-from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_ollama import OllamaLLM
 
 from ms5_ragss.data_processing import chunk, documents, webscrape
+from ms5_ragss.data_processing.vector_store import FAISSVectorStore
 
 reset_vectorstore = True  # Set to True to reset the vector store
 
@@ -46,7 +43,7 @@ if __name__ == "__main__":
             r"p:\11211476-ragss\database\literature_reports\Literature Hijma\Hijma papers\2025_Hijmaetal_Nature.pdf"
         ]
     )
-    split_docs = split_pdfs #+ split_dino
+    split_docs = split_pdfs + split_dino
     doc_ids = documents.index_documents(split_docs)
 
     # Load embedding model
@@ -60,18 +57,12 @@ if __name__ == "__main__":
 
     if Path("faiss_index_").is_dir() and not reset_vectorstore:
         # Load the existing FAISS index
-        vectorstore = FAISS.load_local(
+        vector_store = FAISSVectorStore.load_local(
             "faiss_index_", embeddings, allow_dangerous_deserialization=True
         )
     else:
         # Create FAISS vector store
-        index = faiss.IndexFlatL2(len(embeddings.embed_query("test")))
-        vector_store = FAISS(
-            embedding_function=embeddings,
-            index=index,
-            docstore=InMemoryDocstore(),
-            index_to_docstore_id={},
-        )
+        vector_store = FAISSVectorStore(embeddings)
         vector_store_coroutine = vector_store.aadd_documents(
             documents=split_docs, ids=doc_ids
         )
@@ -119,4 +110,3 @@ if __name__ == "__main__":
         }
     )
     print("\n\n\nQ: " + reply["input"] + ":\n\nA: " + reply["answer"])
-    print(1)

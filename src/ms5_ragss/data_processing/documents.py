@@ -1,7 +1,9 @@
+import asyncio
 from uuid import uuid4
 
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_core.documents import Document
+from tqdm import tqdm
 
 from ms5_ragss.data_processing.chunk import chunk_text
 
@@ -30,10 +32,82 @@ def load_and_split_pdfs(
     """
     all_chunks = []
 
-    for pdf_file in pdf_files:
+    for pdf_file in tqdm(pdf_files):
         loader = PyMuPDFLoader(pdf_file)
-        documents = loader.load()
-        chunks = chunk_text(documents, chunk_size, chunk_overlap)
+        try:
+            documents = loader.load()
+            chunks = chunk_text(documents, chunk_size, chunk_overlap)
+            all_chunks += chunks
+        except Exception as e:
+            print(f"Error processing {pdf_file}: {e}")
+
+    return all_chunks
+
+
+def async_load_and_split_pdfs(
+    pdf_files: list[str],
+    chunk_size: int = 500,
+    chunk_overlap: int = 200,
+) -> list[list[str]]:
+    """
+    Asynchronously load and split PDF files into chunks.
+
+    Parameters
+    ----------
+    pdf_files : list of str
+        List of paths to PDF files.
+    chunk_size : int, optional
+        Size of each chunk. Default is 500.
+    chunk_overlap : int, optional
+        Number of overlapping characters between chunks. Default is 200.
+
+    Returns
+    -------
+    list of list of str
+        A list containing lists of text chunks for each PDF file.
+    """
+    cr = __async_load_and_split_pdfs(pdf_files, chunk_size, chunk_overlap)
+    result = asyncio.run(cr)
+    return result
+
+
+async def __async_load_and_split_pdfs(
+    pdf_files: list[str],
+    chunk_size: int = 500,
+    chunk_overlap: int = 200,
+) -> list[list[str]]:
+    """
+    Asynchronously load and split PDF files into chunks.
+
+    Parameters
+    ----------
+    pdf_files : list of str
+        List of paths to PDF files.
+    chunk_size : int, optional
+        Size of each chunk. Default is 500.
+    chunk_overlap : int, optional
+        Number of overlapping characters between chunks. Default is 200.
+
+    Returns
+    -------
+    list of list of str
+        A list containing lists of text chunks for each PDF file.
+    """
+    loop = asyncio.get_running_loop()
+    all_chunks = []
+
+    async def process_pdf(pdf_file):
+        loader = PyMuPDFLoader(pdf_file)
+        try:
+            documents = await loop.run_in_executor(None, loader.load)
+            chunks = chunk_text(documents, chunk_size, chunk_overlap)
+            return chunks
+        except Exception as e:
+            print(f"Error processing {pdf_file}: {e}")
+
+    tasks = [process_pdf(pdf_file) for pdf_file in pdf_files]
+    for f in tqdm(asyncio.as_completed(tasks), total=len(tasks)):
+        chunks = await f
         all_chunks += chunks
 
     return all_chunks

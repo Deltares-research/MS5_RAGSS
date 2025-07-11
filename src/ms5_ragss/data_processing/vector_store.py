@@ -42,6 +42,6 @@ class FAISSVectorStore(FAISS):
     def custom_method(self):
         """
         A custom method for the FAISSVectorStore class.
-        This is just a placeholder for any custom functionality you might want to add.
+        This is just a placeholder for any custom functionality we might want to add.
         """
         pass

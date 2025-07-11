@@ -3,6 +3,7 @@ from pathlib import Path
 
 from langchain.chains import create_retrieval_chain
 from langchain.chains.combine_documents import create_stuff_documents_chain
+from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_ollama import OllamaLLM
@@ -10,7 +11,7 @@ from langchain_ollama import OllamaLLM
 from ms5_ragss.data_processing import chunk, documents, webscrape
 from ms5_ragss.data_processing.vector_store import FAISSVectorStore
 
-reset_vectorstore = True  # Set to True to reset the vector store
+reset_vectorstore = False  # Set to True to reset the vector store
 
 if __name__ == "__main__":
     url_dino = "https://www.dinoloket.nl/stratigrafische-nomenclator/boven-noordzee-groep"  # Replace with the URL you want to scrape
@@ -18,33 +19,33 @@ if __name__ == "__main__":
         r"p:\11211476-ragss\database\web_content\dinoloket_nomenclator_nu_pages.html"
     )
 
-    scraper_dino = webscrape.WebScraper(
-        url_dino,
-        min_url_level="stratigrafische-nomenclator",
-        link_keywords=["NU"],
-        max_levels_down=2,
-    )
+    # scraper_dino = webscrape.WebScraper(
+    #     url_dino,
+    #     min_url_level="stratigrafische-nomenclator",
+    #     link_keywords=["NU"],
+    #     max_levels_down=2,
+    # )
 
-    if Path(save_file).is_file():
-        # Load the existing soup...
-        scraper_dino.load_soups(save_file)
-    else:
-        # Scrape the website...
-        scraper_dino.scrape(limit=None)
-        scraper_dino.save_soups(save_file)
+    # if Path(save_file).is_file():
+    #     # Load the existing soup...
+    #     scraper_dino.load_soups(save_file)
+    # else:
+    #     # Scrape the website...
+    #     scraper_dino.scrape(limit=None)
+    #     scraper_dino.save_soups(save_file)
 
-    # Parse the soup to extract (relevant) text content
-    scraper_dino.parse_soups()
+    # # Parse the soup to extract (relevant) text content
+    # scraper_dino.parse_soups()
 
-    # Split the document into chunks
-    split_dino = chunk.chunk_text(scraper_dino.content, source="dinoloket")
-    split_pdfs = documents.load_and_split_pdfs(
-        [
-            r"p:\11211476-ragss\database\literature_reports\Literature Hijma\Hijma papers\2025_Hijmaetal_Nature.pdf"
-        ]
-    )
-    split_docs = split_pdfs + split_dino
-    doc_ids = documents.index_documents(split_docs)
+    # # Split the document into chunks
+    # split_dino = chunk.chunk_text(scraper_dino.content, source="dinoloket")
+    # split_pdfs = documents.load_and_split_pdfs(
+    #     [
+    #         r"p:\11211476-ragss\database\literature_reports\Literature Hijma\Hijma papers\2025_Hijmaetal_Nature.pdf"
+    #     ]
+    # )
+    # split_docs = split_pdfs + split_dino
+    # doc_ids = documents.index_documents(split_docs)
 
     # Load embedding model
     embedding_model_name = (
@@ -57,19 +58,21 @@ if __name__ == "__main__":
 
     if Path("faiss_index_").is_dir() and not reset_vectorstore:
         # Load the existing FAISS index
-        vector_store = FAISSVectorStore.load_local(
-            "faiss_index_", embeddings, allow_dangerous_deserialization=True
+        vector_store = FAISS.load_local(
+            r"p:\11211476-ragss\vectorstores\faiss_index_hijma_literature",
+            embeddings,
+            allow_dangerous_deserialization=True,
         )
     else:
         # Create FAISS vector store
         vector_store = FAISSVectorStore(embeddings)
-        vector_store_coroutine = vector_store.aadd_documents(
-            documents=split_docs, ids=doc_ids
-        )
-        result = asyncio.run(vector_store_coroutine)
+        # vector_store_coroutine = vector_store.aadd_documents(
+        #     documents=split_docs, ids=doc_ids
+        # )
+        # result = asyncio.run(vector_store_coroutine)
 
-        # Save the vector store
-        vector_store.save_local("faiss_index_")
+        # # Save the vector store
+        # vector_store.save_local("faiss_index_")
 
     # Create a retriever. Search kwargs are based on trial and error, these seem to work
     # well for the current dataset.
@@ -92,9 +95,21 @@ if __name__ == "__main__":
         "you will say that you do not know or are not certain of the answer. "
         "You will not make up answers or provide information that is not in the context. "
         "You will not provide any additional information that is not in the context. "
+        "You will provide the source of the information, such as the document name, URL or page number, "
         "Context: {context} "
         "/no_think"
     )
+    # system_prompt = (
+    #     "Je bent Gilles Erkens, expert op het gebied van bodemdaling, bodems, geologie en emissie van broeikasgassen "
+    #     "Je krijgt een context en een vraag of stelling. "
+    #     "Je zal een uitgebreid antwoord geven op de vraag of reageren op de stelling, "
+    #     "Als er in de context niet genoeg informatie staat om de vraag te beantwoorden dan laat je dat weten. "
+    #     "Je bedenkt geen antwoorden of geeft geen informatie die niet in de context staat. "
+    #     "Je geeft geen extra informatie die niet in de context staat. "
+    #     "Je geeft de bron van de informatie, zoals de documentnaam, URL of paginanummer, "
+    #     "Context: {context} "
+    #     "/no_think"
+    # )
     prompt = ChatPromptTemplate.from_messages(
         [
             ("system", system_prompt),
@@ -106,7 +121,7 @@ if __name__ == "__main__":
 
     reply = chain.invoke(
         {
-            "input": "How are the findings of the 2025 Hijma et al. paper different from previous studies"
+            "input": "Describe the Holocene geology in the area of Delft-Schiedam",
         }
     )
     print("\n\n\nQ: " + reply["input"] + ":\n\nA: " + reply["answer"])

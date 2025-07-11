@@ -2,7 +2,10 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from ms5_ragss.data_processing.documents import load_and_split_pdfs
+from ms5_ragss.data_processing.documents import (
+    async_load_and_split_pdfs,
+    load_and_split_pdfs,
+)
 
 
 @pytest.fixture
@@ -55,4 +58,36 @@ def test_load_and_split_pdfs_empty_list(mock_loader, mock_chunk_text):
     result = load_and_split_pdfs(pdf_files)
     assert result == []
     mock_loader.load.assert_not_called()
+    mock_chunk_text.assert_not_called()
+
+@pytest.mark.asyncio
+@patch("ms5_ragss.data_processing.documents.PyMuPDFLoader")
+@patch("ms5_ragss.data_processing.documents.chunk_text")
+def test_async_load_and_split_pdfs_returns_chunks(mock_chunk_text, mock_loader_cls):
+    # Setup mocks
+    mock_loader_instance1 = MagicMock()
+    mock_loader_instance2 = MagicMock()
+    mock_loader_cls.side_effect = [mock_loader_instance1, mock_loader_instance2]
+    mock_loader_instance1.load.return_value = ["doc1"]
+    mock_loader_instance2.load.return_value = ["doc2"]
+    mock_chunk_text.side_effect = [[["chunk1a", "chunk1b"]], [["chunk2a"]]]
+
+    pdf_files = ["file1.pdf", "file2.pdf"]
+    result = async_load_and_split_pdfs(pdf_files, chunk_size=100, chunk_overlap=10)
+
+    assert result == [["chunk1a", "chunk1b"], ["chunk2a"]]
+    assert mock_loader_cls.call_count == 2
+    assert mock_chunk_text.call_count == 2
+    mock_loader_instance1.load.assert_called_once()
+    mock_loader_instance2.load.assert_called_once()
+
+
+@pytest.mark.asyncio
+@patch("ms5_ragss.data_processing.documents.PyMuPDFLoader")
+@patch("ms5_ragss.data_processing.documents.chunk_text")
+def test_async_load_and_split_pdfs_empty_list(mock_chunk_text, mock_loader_cls):
+    pdf_files = []
+    result = async_load_and_split_pdfs(pdf_files)
+    assert result == []
+    mock_loader_cls.assert_not_called()
     mock_chunk_text.assert_not_called()

@@ -156,6 +156,6 @@ class WebScraper:
             # parts[0] is before the first title, skip it
             for i in range(1, len(parts), 2):
                 title = parts[i].strip()
-                soup_html = parts[i + 1].strip()
+                soup_html = parts[i + 1]
                 soup = BeautifulSoup(soup_html, "html.parser")
                 self.soups[title] = soup

@@ -67,6 +67,7 @@ langchain-community = "*"
 langchain-huggingface = "*"
 bs4 = "*"
 sentence-transformers = "*"
+streamlit = "*"
 
 
 [tool.pixi.pypi-dependencies]

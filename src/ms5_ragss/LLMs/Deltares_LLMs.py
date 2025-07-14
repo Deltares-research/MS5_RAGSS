@@ -16,6 +16,7 @@ from pydantic import BaseModel
 class Metadata(BaseModel):
     context_window: int = 4096
 
+
 class DeltaresOllamaLLM(BaseChatModel):
     """A LangChain wrapper around your own HTTP‐serving chat model."""
 

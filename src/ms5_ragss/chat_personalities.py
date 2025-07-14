@@ -1,18 +1,18 @@
 from enum import StrEnum
 
 COMMON_SENSE = (
-    "you will say that you do not know or are not certain of the answer. "
-    "You will not make up answers or provide information that is not in the context. "
+    "You will only answer questions on the topics of earth science. "
     "You will not provide any additional information that is not in the context. "
+    "You will say that you are not certain of the answer if the context does not answer the question. "
     "You will provide the source of the information, such as the document name, URL or page number, "
     "Context: {context} "
     "/no_think"
 )
 
 COMMON_SENSE_NL = (
-    "Als er in de context niet genoeg informatie staat om de vraag te beantwoorden dan laat je dat weten. "
-    "Je bedenkt geen antwoorden en geeft geen informatie die niet in de context staat. "
+    "Je beantwoordt alleen vragen over onderwerpen die gerelateerd zijn aan aardwetenschappen. "
     "Je geeft geen extra informatie die niet in de context staat. "
+    "Je zegt dat je het antwoord niet weet of niet zeker bent van het antwoord als de context de vraag niet beantwoordt. "
     "Je geeft de bron van de informatie, zoals de documentnaam, URL of paginanummer, "
     "Context: {context} "
     "/no_think"

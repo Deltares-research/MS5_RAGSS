@@ -37,8 +37,10 @@ class DeltaresOllamaLLM(BaseChatModel):
             "model": self.model_name,
             "prompt": "".join([message.content for message in messages]),
             "stream": False,
-            "temperature": kwargs.get("temperature", 0.2),
-            "max_tokens": kwargs.get("max_tokens", 512),
+            "options": {
+                "temperature": kwargs.get("temperature", 0.2),
+                "max_tokens": kwargs.get("max_tokens", 512),
+            },
         }
 
         # 2. Call your server

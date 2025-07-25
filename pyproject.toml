@@ -33,6 +33,9 @@ dependencies = [
     "pillow", 
     "pymupdf",
 	"faiss-cpu",
+	"transformers>=4.20.0",
+	"scikit-learn>=1.0.0",
+	"torch>=1.12.0",
 ]
 
 [project.urls]
@@ -67,6 +70,9 @@ langchain-community = "*"
 langchain-huggingface = "*"
 bs4 = "*"
 sentence-transformers = "*"
+transformers = "*"
+scikit-learn = "*"
+torch = "*"
 
 
 [tool.pixi.pypi-dependencies]

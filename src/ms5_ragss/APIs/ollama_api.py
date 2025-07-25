@@ -3,7 +3,7 @@ import json
 import requests
 
 
-class OllamaAPI:
+class OllamaAPI():
     """
     OllamaAPI provides methods to interact with the Ollama API through a reverse proxy.
     This class allows users to check the server status, list available models, and send

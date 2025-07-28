@@ -6,6 +6,7 @@ from requests.packages.urllib3.exceptions import InsecureRequestWarning
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
 from ms5_ragss.chat import ChatBot
+from ms5_ragss.chat_personalities import ChatPersonality
 
 
 def main():
@@ -16,6 +17,7 @@ def main():
             r"p:\11211476-ragss\vectorstores\faiss_index_hijma_literature",
             r"p:\11211476-ragss\vectorstores\faiss_index_dinoloket",
         ],
+        personality=ChatPersonality.EXPERT_EARTH_SCIENTIST,
     )
 
     print("Type your question or 'exit' to quit.\n")

@@ -32,8 +32,8 @@ dependencies = [
     "matplotlib", 
     "pillow", 
     "pymupdf",
-	"faiss-cpu",
-]
+	"faiss-cpu"
+, "geodatareader @ git+https://github.com/PlatypusBytes/GeoDataReader", "d-geolib-plus @ git+https://github.com/Deltares/GEOLib-Plus"]
 
 [project.urls]
 Homepage = "https://github.com/Deltares-research/MS5_RAGSS"
@@ -42,6 +42,9 @@ Issues = "https://github.com/Deltares-research/MS5_RAGSS/issues"
 
 [tool.hatch.version]
 path = "src/ms5_ragss/__init__.py"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.sdist]
 only-include = ["src/ms5_ragss", "tests"]
@@ -68,6 +71,7 @@ langchain-huggingface = "*"
 bs4 = "*"
 sentence-transformers = "*"
 streamlit = "*"
+pydantic = ">=2.11.7,<3"
 
 
 [tool.pixi.pypi-dependencies]
@@ -84,13 +88,9 @@ lint = "ruff check --fix ./src"
 [tool.pixi.feature.py312.dependencies]
 python = "3.12.*"
 
-[tool.pixi.feature.py313.dependencies]
-python = "3.13.*"
-
 [tool.pixi.environments]
-default = { features = ["py313"], solve-group = "py313" }
+default = { features = ["py312"], solve-group = "py312" }
 py312 = { features = ["py312"], solve-group = "py312" }
-py313 = { features = ["py313"], solve-group = "py313" }
 
 [tool.pytest.ini_options]
 testpaths = [
@@ -111,7 +111,7 @@ line-length = 88
 
 [tool.ruff]
 line-length = 88
-target-version = "py313"
+target-version = "py312"
 
 [tool.ruff.lint]
 select = ["F", "E", "W", "N", "I001", "NPY201"]

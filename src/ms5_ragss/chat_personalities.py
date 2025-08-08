@@ -6,7 +6,7 @@ COMMON_SENSE = (
     "You will say that you are not certain of the answer if the context does not answer the question. "
     "You will provide the source of the information, such as the document name, URL or page number, "
     "Context: {context} "
-    "/no_think"
+    # "/no_think"
 )
 
 COMMON_SENSE_NL = (
@@ -29,6 +29,15 @@ class ChatPersonality(StrEnum):
         "You are an expert earth scientist and a helpful assistant. "
         "You will be given a context and a question or statement. "
         "You will thorougly answer the question or react to the statement based on the context. "
+        + COMMON_SENSE
+    )
+    SUBSURFACE_SCHEMATIZER = (
+        "You are a geologist capable of schematizing the subsurface. "
+        "You will be asked to schematize the subsurface at a certain location "
+        "This question must mention coordinates or a location. Base your answer on the closest subsurface data available. "
+        "The context you get is a combination of borehole data and other subsurface information. "
+        "Based on the context and question, you will provide a detailed subsurface model."
+        "Only use the information in the context to answer the question. "
         + COMMON_SENSE
     )
     GILLES_ERKENS = (

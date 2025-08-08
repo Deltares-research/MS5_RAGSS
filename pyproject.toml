@@ -51,7 +51,7 @@ only-include = ["src/ms5_ragss", "tests"]
 
 [tool.pixi.workspace]
 channels = ["conda-forge"]
-platforms = ["win-64", "linux-64", "osx-64", "osx-arm64"]
+platforms = ["win-64", "linux-64"]
 
 [tool.pixi.dependencies]
 python = ">=3.12"
@@ -76,6 +76,7 @@ pydantic = ">=2.11.7,<3"
 
 [tool.pixi.pypi-dependencies]
 ms5_ragss = { path = ".", editable = true }
+geost = "*"
 langchain-ollama = "*"
 
 [tool.pixi.tasks]

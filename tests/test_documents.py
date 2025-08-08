@@ -60,6 +60,7 @@ def test_load_and_split_pdfs_empty_list(mock_loader, mock_chunk_text):
     mock_loader.load.assert_not_called()
     mock_chunk_text.assert_not_called()
 
+
 @pytest.mark.asyncio
 @patch("ms5_ragss.data_processing.documents.PyMuPDFLoader")
 @patch("ms5_ragss.data_processing.documents.chunk_text")

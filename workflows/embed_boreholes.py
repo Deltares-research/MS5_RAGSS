@@ -11,17 +11,20 @@ if __name__ == "__main__":
     boreholes_file = Path(
         r"c:\Users\onselen\Lokale data\DINO extractie Noordzee\DINO_Extractie_20240815.parquet"
     )
-    vector_store_path = r"p:\11211476-ragss\vectorstores\faiss_index_boreholes_smalltest"
+    vector_store_path = (
+        r"p:\11211476-ragss\vectorstores\faiss_index_boreholes_smalltest"
+    )
 
     # Load and split the boreholes data
     print("\nLoading and splitting boreholes data...")
     boreholes = geost.read_borehole_table(boreholes_file)
-    boreholes = boreholes.select_within_bbox(80000, 442000, 89000, 450000)
+    boreholes = boreholes.select_within_bbox(80000, 449000, 81000, 450000)
 
     # Simplest solution: convert borehole table to a string as is
-    print("\nConverting boreholes data to string...")
-    boreholes_text = boreholes.data.df.to_string()
-    boreholes_documents = chunk.chunk_text(boreholes_text)
+    print("\nConverting boreholes data to indexed documents...")
+    boreholes_documents = boreholes.data.df.apply(
+        lambda row: documents.describe_dino_borehole_layerdata(row), axis=1
+    ).tolist()
     borehole_documents_ids = documents.index_documents(boreholes_documents)
 
     # Load embedding model

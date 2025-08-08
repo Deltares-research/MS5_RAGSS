@@ -13,11 +13,13 @@ def main():
     print("\nStudying geology. This may take a while...\n")
     chatbot = ChatBot(
         vector_store_path=[
-            r"p:\11211476-ragss\vectorstores\faiss_index_geology_nl",
-            r"p:\11211476-ragss\vectorstores\faiss_index_hijma_literature",
+            r"p:\11211476-ragss\vectorstores\faiss_index_boreholes_smalltest",
             r"p:\11211476-ragss\vectorstores\faiss_index_dinoloket",
         ],
-        personality=ChatPersonality.EXPERT_EARTH_SCIENTIST,
+        personality=ChatPersonality.SUBSURFACE_SCHEMATIZER,
+        llm_model_name="qwen3:latest",
+        retriever_k=100,
+        retriever_score_threshold=0.7,
     )
 
     print("Type your question or 'exit' to quit.\n")

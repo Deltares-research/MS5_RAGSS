@@ -1,11 +1,14 @@
 import asyncio
 from uuid import uuid4
 
+import pandas as pd
+from geost.base import LayeredData
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_core.documents import Document
 from tqdm import tqdm
 
 from ms5_ragss.data_processing.chunk import chunk_text
+from ms5_ragss.utils import MainLithology5104
 
 
 def load_and_split_pdfs(
@@ -111,6 +114,30 @@ async def __async_load_and_split_pdfs(
         all_chunks += chunks
 
     return all_chunks
+
+
+def describe_dino_borehole_layerdata(row: pd.Series) -> Document:
+    """
+    Generate a description of the LayeredData object.
+
+    Parameters
+    ----------
+    layerdata : LayeredData
+        The LayeredData object to describe.
+
+    Returns
+    -------
+    Document
+        A Document object containing the description of the LayeredData.
+    """
+    ""
+    description = f"In borehole {row["nr"]}, the layer between {row["surface"] - row["top"]} and {row["surface"] - row["bottom"]} m NAP at location x = {row['x']} and y = {row['y']} is composed of {MainLithology5104[row["lith"]]}"
+    metadata = {
+        "borehole_id": row["nr"],
+        "x": row["x"],
+        "y": row["y"],
+    }
+    return Document(page_content=description, metadata=metadata)
 
 
 def index_documents(documents: list[Document]) -> list[Document]:

@@ -23,10 +23,14 @@ class ChatBot:
         personality: ChatPersonality = ChatPersonality.EXPERT_EARTH_SCIENTIST,
         base_url: str = "https://chat-api.directory.intra",
         llm_model_name: str = "qwen3:32b",
+        retriever_k: int = 16,
+        retriever_score_threshold: float = 0.7,
     ):
         self.vector_store_path = vector_store_path
         self.embedding_model_name = embedding_model_name
         self.personality = personality
+        self.retriever_k = retriever_k
+        self.retriever_score_threshold = retriever_score_threshold
         self.retriever = self.create_retriever()
 
         # Initialize the DeltaresOllamaLLM with the base URL and model name
@@ -68,7 +72,10 @@ class ChatBot:
         # Create a retriever from the vector store
         retriever = vector_store.as_retriever(
             search_type="similarity_score_threshold",
-            search_kwargs={"score_threshold": 0.7, "k": 16},
+            search_kwargs={
+                "score_threshold": self.retriever_score_threshold,
+                "k": self.retriever_k,
+            },
         )
         return retriever
 

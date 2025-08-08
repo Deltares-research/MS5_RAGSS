@@ -6,18 +6,16 @@ from ms5_ragss.chat_personalities import ChatPersonality
 if __name__ == "__main__":
     chatbot = ChatBot(
         vector_store_path=[
-            r"p:\11211476-ragss\vectorstores\faiss_index_boreholes_smalltest",
-            r"p:\11211476-ragss\vectorstores\faiss_index_dinoloket",
+            r"p:\11211476-ragss\vectorstores\faiss_index_geology_nl",
         ],
         personality=ChatPersonality.SUBSURFACE_SCHEMATIZER,
-        llm_model_name="qwen3:latest",
-        retriever_k=100,
-        retriever_score_threshold=0.7,
+        retriever_k=10,
+        retriever_score_threshold=0.75,
     )
 
     print(
-        chatbot.answer_query(
-            "In which boreholes can I find sand layers near location x = 80300, y = 449700?"
+        chatbot.answer_query_with_spatial_context(
+            "Describe how the subsurface is built up around x=136000 and y=445500"
         )
     )
     print("Done.")

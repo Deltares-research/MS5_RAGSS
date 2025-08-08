@@ -33,7 +33,7 @@ dependencies = [
     "pillow", 
     "pymupdf",
 	"faiss-cpu"
-, "geodatareader @ git+https://github.com/PlatypusBytes/GeoDataReader", "d-geolib-plus @ git+https://github.com/Deltares/GEOLib-Plus"]
+, "geodatareader @ git+https://github.com/PlatypusBytes/GeoDataReader", "d-geolib-plus @ git+https://github.com/Deltares/GEOLib-Plus", "geost @ git+https://github.com/Deltares-research/geost.git@feature/xml?rev_type=branch"]
 
 [project.urls]
 Homepage = "https://github.com/Deltares-research/MS5_RAGSS"
@@ -71,12 +71,12 @@ langchain-huggingface = "*"
 bs4 = "*"
 sentence-transformers = "*"
 streamlit = "*"
-pydantic = ">=2.11.7,<3"
+pydantic = "*"
+pyarrow = "<21.0.0"
 
 
 [tool.pixi.pypi-dependencies]
 ms5_ragss = { path = ".", editable = true }
-geost = "*"
 langchain-ollama = "*"
 
 [tool.pixi.tasks]

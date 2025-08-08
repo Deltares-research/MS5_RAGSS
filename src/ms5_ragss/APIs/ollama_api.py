@@ -1,6 +1,7 @@
 import json
 
 import requests
+from langchain_ollama import OllamaLLM
 
 
 class OllamaAPI():
@@ -14,12 +15,32 @@ class OllamaAPI():
     url : str, optional
         The base URL of the Ollama API reverse proxy. Default is "https://chat-api.directory.intra".
     model : str, optional
-        The default model to use for generating responses. Default is "llama3.3:latest".
+        The default model to use for generating responses. Default is "qwen3:latest".
     """
 
-    def __init__(self, url="https://chat-api.directory.intra", model="llama3.3:latest"):
+    def __init__(
+        self,
+        url: str = "https://chat-api.directory.intra",
+        model: str = "qwen3:latest",
+        temperature: float = 0.2,
+        max_tokens: int = 512,
+    ):
+        """
+        Initializes the OllamaAPI with the specified URL and model.
+
+        Parameters
+        ----------
+        url : str, optional
+            The base URL of the Ollama API reverse proxy. Default is "https://chat-api.directory.intra".
+        model : str, optional
+            The default model to use for generating responses. Default is "llama3.3:latest".
+        temperature : float, optional
+            The temperature setting for the model's responses. Default is 0.2.
+        """
         self.url = url
         self.model = model
+        self.temperature = temperature
+        self.max_tokens = max_tokens
 
     def check_server_status(self):
         """
@@ -111,6 +132,8 @@ class OllamaAPI():
                 "model": self.model,
                 "prompt": prompt,
                 "stream": False,
+                "temperature": self.temperature,
+                "max_tokens": self.max_tokens,
             }
             response = requests.post(
                 f"{self.url}/api/generate", json=data, verify=False
@@ -123,3 +146,8 @@ class OllamaAPI():
         except requests.RequestException as e:
             print(f"Error sending test message: {e}")
             return None
+
+
+# if __name__ == "__main__":
+#     ollama_api = OllamaAPI()
+#     print(ollama_api.list_available_models())

@@ -1,32 +1,16 @@
 # MS5_RAGSS
-Moonshot 5 tools RAGSS (Retrieval-augmented Generation for Subsurface Schematization)
+This project is a Python library for Retrieval-augmented Generation for Subsurface 
+Schematization (RAGSS). It is developed within SITO-IS Moonshot 5 / Resilient Infra /
+Subsurface modelling.
 
-## Project Structure
+This package is a Work-In-Progress. Contact the authors for questions.
 
-This project is a Python library for Retrieval-augmented Generation for Subsurface Schematization (RAGSS). Below is the initial project structure:
+## Installation (developer)
+We use [Pixi](https://github.com/prefix-dev/pixi) for package management and workflows.
 
-```
-MS5_RAGSS/
-├── README.md
-├── setup.py
-├── requirements.txt
-├── src/
-	└── ms5_ragss/
-		├── __init__.py
-		├── main.py
-├── tests/
-│   ├── __init__.py
-│   ├── test_main.py
-```
+With pixi installed, navigate to the folder of the cloned repository and run the following 
+to install all MS5_RAGSS dependencies:
 
-### Getting Started
+    pixi install
 
-1. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-2. Run the main script:
-   ```bash
-   python src/main.py
-   ```
+See the [Pixi documentation](https://pixi.sh/latest/) for more information.

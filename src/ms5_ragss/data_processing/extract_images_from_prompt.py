@@ -147,7 +147,7 @@ def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshol
             }
     
     print(f"Found {len(relevant_images)} relevant images above threshold {threshold}")
-    return relevant_images
+    return relevant_images, image_caption_db
 
 
 def load_and_analyze_caption_db(caption_db_file, target_descriptions, threshold=0.3, 

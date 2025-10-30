@@ -36,10 +36,13 @@ def main():
         Please answer with "figure", "appendix" or "general information".
         """
         response = chatbot.answer_query(prompt)
-        context_extra.append((result.id, response.split("<think>\n\n</think>")[-1].strip()))
+        context_extra.append(
+            (result.id, response.split("<think>\n\n</think>")[-1].strip())
+        )
     print("Context extractions completed:")
     # plot them in a bar
     import matplotlib.pyplot as plt
+
     labels, values = zip(*context_extra)
     plt.bar(labels, values)
     plt.xlabel("Result ID")
@@ -51,16 +54,17 @@ def main():
     global_dict = {
         "page_content": [result.page_content for result in relevant_information],
         "id": [result.id for result in relevant_information],
-        "context_extra": [context for _, context in context_extra]
+        "context_extra": [context for _, context in context_extra],
     }
     # collect all keys from metadata
     metadata_keys = relevant_information[0].metadata.keys()
     for key in metadata_keys:
         global_dict[key] = [result.metadata.get(key) for result in relevant_information]
-    
+
     # save as json file
     with open("geological_cross_section_figures.json", "w") as f:
         json.dump(global_dict, f)
+
 
 if __name__ == "__main__":
     main()

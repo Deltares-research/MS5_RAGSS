@@ -46,7 +46,6 @@ class ImageEmbeddingsFromPdfCollection:
 
         self.pdf_files = list(pathlib.Path(self.pdf_path).rglob("*.pdf"))
 
-
     def extract_images(self):
         """
         Extract images from all PDF files in the collection.
@@ -63,7 +62,7 @@ class ImageEmbeddingsFromPdfCollection:
         # remove .pdf from new_path
         new_path_update = []
         for part in new_path:
-            if part.endswith('.pdf'):
+            if part.endswith(".pdf"):
                 part = part[:-4]  # remove .pdf extension
             new_path_update.append(part)
         new_path = new_path_update
@@ -104,5 +103,3 @@ class ImageEmbeddingsFromPdfCollection:
                 # save the image in memory
                 self.images[pdf_name][image_name] = Image.open(io.BytesIO(image_bytes))
         pdf_file.close()
-
-

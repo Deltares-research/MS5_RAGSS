@@ -15,7 +15,8 @@ def find_pdf_in_dir(directory, pdf_name):
         return search[0]
     return None
 
-def get_figures_from_document(data, global_figures, pkl_file,  plot=False):
+
+def get_figures_from_document(data, global_figures, pkl_file, plot=False):
     global_figures[data.name] = {}
     document_location = str(find_pdf_in_dir(P_DRIVE_PDFs, data.name))
     for picture_item in data.pictures:
@@ -23,42 +24,64 @@ def get_figures_from_document(data, global_figures, pkl_file,  plot=False):
             continue
         global_figures[data.name][picture_item.self_ref] = {}
         indx_text_caption = int(picture_item.captions[0].cref.split("/")[-1])
-        bbox_as_dict = json.loads(json.dumps(picture_item.prov[0].bbox, default=lambda o: getattr(o, '__dict__', str(o))))
-        picture_item_as_dict = json.loads(json.dumps(picture_item, default=lambda o: getattr(o, '__dict__', str(o))))
-        global_figures[data.name][picture_item.self_ref]["caption"] = data.texts[indx_text_caption].orig
-        global_figures[data.name][picture_item.self_ref]["annotation"] = picture_item.annotations[0].text
-        global_figures[data.name][picture_item.self_ref]["picture"] = picture_item_as_dict
-        global_figures[data.name][picture_item.self_ref]["page_no"] = picture_item.prov[0].page_no -1
+        bbox_as_dict = json.loads(
+            json.dumps(
+                picture_item.prov[0].bbox,
+                default=lambda o: getattr(o, "__dict__", str(o)),
+            )
+        )
+        picture_item_as_dict = json.loads(
+            json.dumps(picture_item, default=lambda o: getattr(o, "__dict__", str(o)))
+        )
+        global_figures[data.name][picture_item.self_ref]["caption"] = data.texts[
+            indx_text_caption
+        ].orig
+        global_figures[data.name][picture_item.self_ref]["annotation"] = (
+            picture_item.annotations[0].text
+        )
+        global_figures[data.name][picture_item.self_ref][
+            "picture"
+        ] = picture_item_as_dict
+        global_figures[data.name][picture_item.self_ref]["page_no"] = (
+            picture_item.prov[0].page_no - 1
+        )
         global_figures[data.name][picture_item.self_ref]["bbox"] = bbox_as_dict
-        global_figures[data.name][picture_item.self_ref]["document_location"] = document_location
+        global_figures[data.name][picture_item.self_ref][
+            "document_location"
+        ] = document_location
         global_figures[data.name][picture_item.self_ref]["pkl_file"] = str(pkl_file)
         if plot:
             extract_figure_from_bbox(
                 global_figures[data.name][picture_item.self_ref]["document_location"],
                 global_figures[data.name][picture_item.self_ref]["page_no"],
                 global_figures[data.name][picture_item.self_ref]["bbox"],
-                f"extracted_{data.name}_{picture_item.self_ref}.png"
+                f"extracted_{data.name}_{picture_item.self_ref}.png",
             )
     return global_figures
 
+
 def find_and_loop_over_pkl_files(directory_pickles):
     pkl_files = sorted(pathlib.Path(directory_pickles).glob("*.pkl"))
-    global_figures ={}
+    global_figures = {}
     len_pkl_files = len(pkl_files)
     counter = 0
     for pkl_file in pkl_files:
         with open(pkl_file, "rb") as f:
             data = pickle.load(f)
             counter += 1
-            print(f"Processing {counter}/{len_pkl_files}: {data.name} processing {len(data.pictures)} pictures")
-            global_figures = get_figures_from_document(data, global_figures, pkl_file, plot=False)
+            print(
+                f"Processing {counter}/{len_pkl_files}: {data.name} processing {len(data.pictures)} pictures"
+            )
+            global_figures = get_figures_from_document(
+                data, global_figures, pkl_file, plot=False
+            )
     return global_figures
-    
+
 
 def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
     """
     Extract a figure from PDF using Docling-style bbox.
-    
+
     Args:
         pdf_path (str): Path to the PDF.
         page_num (int): Page index (0-based).
@@ -90,7 +113,7 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
     out_dir = pathlib.Path(out_path).parent
     out_dir.mkdir(parents=True, exist_ok=True)
     pix.save(out_path)
-    
+
     return out_path
 
 

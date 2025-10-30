@@ -21,6 +21,7 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
 
     return out_path
 
+
 def read_picture_bbox_return_array(pdf_path, page_num, bbox_dict, dpi=300):
     """
     Extract a figure from PDF using Docling-style bbox.

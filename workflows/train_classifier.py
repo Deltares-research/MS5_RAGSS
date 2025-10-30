@@ -54,6 +54,7 @@ from torchvision import transforms
 # Utils
 # ----------------------------
 
+
 def set_seed(seed: int = 42):
     random.seed(seed)
     np.random.seed(seed)
@@ -62,7 +63,11 @@ def set_seed(seed: int = 42):
 
 
 def available_device() -> torch.device:
-    return torch.device("cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu")
+    return torch.device(
+        "cuda"
+        if torch.cuda.is_available()
+        else "mps" if torch.backends.mps.is_available() else "cpu"
+    )
 
 
 @dataclass
@@ -80,15 +85,19 @@ class Config:
     patience: int = 5  # early stopping
     img_size: int = 224
     export_torchscript: bool = False
+
+
 # ----------------------------
 # Data
 # ----------------------------
+
 
 class WithTransform(torch.utils.data.Dataset):
     """A picklable wrapper that applies a transform to a Subset.
     Defined at module scope so DataLoader workers (num_workers>0)
     can pickle it without errors.
     """
+
     def __init__(self, subset: Subset, transform):
         self.subset = subset
         self.transform = transform
@@ -114,24 +123,32 @@ def build_transforms(img_size: int = 224):
     mean = [0.485, 0.456, 0.406]
     std = [0.229, 0.224, 0.225]
 
-    train_tfms = transforms.Compose([
-        transforms.RandomResizedCrop(img_size, scale=(0.7, 1.0)),
-        transforms.RandomHorizontalFlip(),
-        transforms.ColorJitter(brightness=0.2, contrast=0.2, saturation=0.2, hue=0.02),
-        transforms.ToTensor(),
-        transforms.Normalize(mean, std),
-    ])
+    train_tfms = transforms.Compose(
+        [
+            transforms.RandomResizedCrop(img_size, scale=(0.7, 1.0)),
+            transforms.RandomHorizontalFlip(),
+            transforms.ColorJitter(
+                brightness=0.2, contrast=0.2, saturation=0.2, hue=0.02
+            ),
+            transforms.ToTensor(),
+            transforms.Normalize(mean, std),
+        ]
+    )
 
-    eval_tfms = transforms.Compose([
-        transforms.Resize(int(img_size * 1.14)),
-        transforms.CenterCrop(img_size),
-        transforms.ToTensor(),
-        transforms.Normalize(mean, std),
-    ])
+    eval_tfms = transforms.Compose(
+        [
+            transforms.Resize(int(img_size * 1.14)),
+            transforms.CenterCrop(img_size),
+            transforms.ToTensor(),
+            transforms.Normalize(mean, std),
+        ]
+    )
     return train_tfms, eval_tfms
 
 
-def stratified_split_indices(targets: List[int], val_ratio: float, seed: int = 42) -> Tuple[List[int], List[int]]:
+def stratified_split_indices(
+    targets: List[int], val_ratio: float, seed: int = 42
+) -> Tuple[List[int], List[int]]:
     rng = np.random.default_rng(seed)
     targets = np.array(targets)
     train_idx, val_idx = [], []
@@ -154,14 +171,28 @@ def make_dataloaders(cfg: Config):
     # Load full dataset with ImageFolder; augmentations only applied in DataLoader via transform argument
     full_ds = torchvision.datasets.ImageFolder(root=cfg.data_dir, transform=None)
     # Create stratified split using the targets from ImageFolder
-    train_indices, val_indices = stratified_split_indices(full_ds.targets, cfg.val_ratio, seed=42)
+    train_indices, val_indices = stratified_split_indices(
+        full_ds.targets, cfg.val_ratio, seed=42
+    )
 
     # Wrap subsets with different transforms (module-level class so it's picklable)
     train_ds = WithTransform(Subset(full_ds, train_indices), train_tfms)
     val_ds = WithTransform(Subset(full_ds, val_indices), eval_tfms)
 
-    train_loader = DataLoader(train_ds, batch_size=cfg.batch_size, shuffle=True, num_workers=cfg.num_workers, pin_memory=True)
-    val_loader = DataLoader(val_ds, batch_size=cfg.batch_size, shuffle=False, num_workers=cfg.num_workers, pin_memory=True)
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=cfg.batch_size,
+        shuffle=True,
+        num_workers=cfg.num_workers,
+        pin_memory=True,
+    )
+    val_loader = DataLoader(
+        val_ds,
+        batch_size=cfg.batch_size,
+        shuffle=False,
+        num_workers=cfg.num_workers,
+        pin_memory=True,
+    )
 
     return train_loader, val_loader, full_ds.classes
 
@@ -169,6 +200,7 @@ def make_dataloaders(cfg: Config):
 # ----------------------------
 # Model
 # ----------------------------
+
 
 def build_model(model_name: str, num_classes: int) -> nn.Module:
     name = model_name.lower()
@@ -215,6 +247,7 @@ def freeze_backbone_layers(model: nn.Module):
 # ----------------------------
 # Training
 # ----------------------------
+
 
 def train_one_epoch(model, loader, criterion, optimizer, device, scaler=None):
     model.train()
@@ -277,7 +310,7 @@ def evaluate(model, loader, criterion, device, num_classes: int):
 
 
 def per_class_accuracy(cm: np.ndarray) -> np.ndarray:
-    with np.errstate(divide='ignore', invalid='ignore'):
+    with np.errstate(divide="ignore", invalid="ignore"):
         accs = np.diag(cm) / cm.sum(axis=1)
         accs[np.isnan(accs)] = 0.0
     return accs
@@ -286,6 +319,7 @@ def per_class_accuracy(cm: np.ndarray) -> np.ndarray:
 # ----------------------------
 # Orchestration
 # ----------------------------
+
 
 def fit(cfg: Config):
     device = available_device()
@@ -304,54 +338,74 @@ def fit(cfg: Config):
     model.to(device)
 
     criterion = nn.CrossEntropyLoss()
-    optimizer = optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=cfg.lr, weight_decay=cfg.weight_decay)
+    optimizer = optim.AdamW(
+        [p for p in model.parameters() if p.requires_grad],
+        lr=cfg.lr,
+        weight_decay=cfg.weight_decay,
+    )
     scheduler = CosineAnnealingLR(optimizer, T_max=cfg.epochs)
-    scaler = torch.amp.GradScaler(enabled=(device.type == 'cuda'))
+    scaler = torch.amp.GradScaler(enabled=(device.type == "cuda"))
 
     best_val_acc = 0.0
     best_path = os.path.join(cfg.out_dir, "best.pt")
     no_improve = 0
 
     for epoch in range(1, cfg.epochs + 1):
-        train_loss, train_acc = train_one_epoch(model, train_loader, criterion, optimizer, device, scaler)
-        val_loss, val_acc, cm = evaluate(model, val_loader, criterion, device, num_classes)
+        train_loss, train_acc = train_one_epoch(
+            model, train_loader, criterion, optimizer, device, scaler
+        )
+        val_loss, val_acc, cm = evaluate(
+            model, val_loader, criterion, device, num_classes
+        )
         scheduler.step()
 
-        print(f"Epoch {epoch:02d}/{cfg.epochs} | Train loss {train_loss:.4f} acc {train_acc:.4f} | Val loss {val_loss:.4f} acc {val_acc:.4f}")
+        print(
+            f"Epoch {epoch:02d}/{cfg.epochs} | Train loss {train_loss:.4f} acc {train_acc:.4f} | Val loss {val_loss:.4f} acc {val_acc:.4f}"
+        )
 
         # Save last
-        torch.save({
-            'epoch': epoch,
-            'model_state_dict': model.state_dict(),
-            'optimizer_state_dict': optimizer.state_dict(),
-            'classes': classes,
-            'config': vars(cfg),
-        }, os.path.join(cfg.out_dir, "last.pt"))
+        torch.save(
+            {
+                "epoch": epoch,
+                "model_state_dict": model.state_dict(),
+                "optimizer_state_dict": optimizer.state_dict(),
+                "classes": classes,
+                "config": vars(cfg),
+            },
+            os.path.join(cfg.out_dir, "last.pt"),
+        )
 
         # Save best
         if val_acc > best_val_acc:
             best_val_acc = val_acc
             no_improve = 0
-            torch.save({
-                'epoch': epoch,
-                'model_state_dict': model.state_dict(),
-                'optimizer_state_dict': optimizer.state_dict(),
-                'classes': classes,
-                'config': vars(cfg),
-            }, best_path)
+            torch.save(
+                {
+                    "epoch": epoch,
+                    "model_state_dict": model.state_dict(),
+                    "optimizer_state_dict": optimizer.state_dict(),
+                    "classes": classes,
+                    "config": vars(cfg),
+                },
+                best_path,
+            )
         else:
             no_improve += 1
 
         # Early stopping
         if no_improve >= cfg.patience:
-            print(f"Early stopping at epoch {epoch} (no improvement for {cfg.patience} epochs)")
+            print(
+                f"Early stopping at epoch {epoch} (no improvement for {cfg.patience} epochs)"
+            )
             break
 
     # Final eval with the best checkpoint
     print("\nLoading best checkpoint for final evaluation...")
     ckpt = torch.load(best_path, map_location=device)
-    model.load_state_dict(ckpt['model_state_dict'])
-    _, final_val_acc, final_cm = evaluate(model, val_loader, criterion, device, num_classes)
+    model.load_state_dict(ckpt["model_state_dict"])
+    _, final_val_acc, final_cm = evaluate(
+        model, val_loader, criterion, device, num_classes
+    )
 
     print("\nClasses:")
     for i, cname in enumerate(classes):
@@ -387,21 +441,40 @@ def fit(cfg: Config):
 # Entry point
 # ----------------------------
 
+
 def parse_args() -> Config:
-    p = argparse.ArgumentParser(description="Train an image classifier from a directory-per-class dataset")
-    p.add_argument('--data_dir', type=str, required=True, help='Root folder with class subfolders')
-    p.add_argument('--out_dir', type=str, default='runs/geology_cls', help='Output folder for checkpoints')
-    p.add_argument('--epochs', type=int, default=15)
-    p.add_argument('--batch_size', type=int, default=32)
-    p.add_argument('--lr', type=float, default=3e-4)
-    p.add_argument('--weight_decay', type=float, default=1e-4)
-    p.add_argument('--val_ratio', type=float, default=0.2)
-    p.add_argument('--num_workers', type=int, default=4)
-    p.add_argument('--model', type=str, default='resnet18', choices=['resnet18', 'resnet50', 'efficientnet_b0'])
-    p.add_argument('--unfreeze', action='store_true', help='Unfreeze backbone (fine-tune full network)')
-    p.add_argument('--img_size', type=int, default=224)
-    p.add_argument('--patience', type=int, default=5)
-    p.add_argument('--export_torchscript', action='store_true')
+    p = argparse.ArgumentParser(
+        description="Train an image classifier from a directory-per-class dataset"
+    )
+    p.add_argument(
+        "--data_dir", type=str, required=True, help="Root folder with class subfolders"
+    )
+    p.add_argument(
+        "--out_dir",
+        type=str,
+        default="runs/geology_cls",
+        help="Output folder for checkpoints",
+    )
+    p.add_argument("--epochs", type=int, default=15)
+    p.add_argument("--batch_size", type=int, default=32)
+    p.add_argument("--lr", type=float, default=3e-4)
+    p.add_argument("--weight_decay", type=float, default=1e-4)
+    p.add_argument("--val_ratio", type=float, default=0.2)
+    p.add_argument("--num_workers", type=int, default=4)
+    p.add_argument(
+        "--model",
+        type=str,
+        default="resnet18",
+        choices=["resnet18", "resnet50", "efficientnet_b0"],
+    )
+    p.add_argument(
+        "--unfreeze",
+        action="store_true",
+        help="Unfreeze backbone (fine-tune full network)",
+    )
+    p.add_argument("--img_size", type=int, default=224)
+    p.add_argument("--patience", type=int, default=5)
+    p.add_argument("--export_torchscript", action="store_true")
 
     args = p.parse_args()
 

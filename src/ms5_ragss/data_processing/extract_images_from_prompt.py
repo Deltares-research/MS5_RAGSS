@@ -52,11 +52,15 @@ def sort_files_relevant_to_topic(source_folder, text_prompts, threshold=0.28):
     return relevant_images
 
 
-def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshold=0.3,
-                                   caption_model="Salesforce/blip-image-captioning-base",
-                                   embedding_model="all-MiniLM-L6-v2",
-                                   save_caption_db=True,
-                                   caption_db_file="image_captions_db.json"):
+def sort_files_relevant_to_topic_hf(
+    source_folder,
+    target_descriptions,
+    threshold=0.3,
+    caption_model="Salesforce/blip-image-captioning-base",
+    embedding_model="all-MiniLM-L6-v2",
+    save_caption_db=True,
+    caption_db_file="image_captions_db.json",
+):
     """
     Alternative approach using Hugging Face models for image captioning and text similarity.
 
@@ -79,7 +83,9 @@ def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshol
     print("Loading image captioning model...")
     device = "cuda" if torch.cuda.is_available() else "cpu"
     processor = BlipProcessor.from_pretrained(caption_model, use_fast=True)
-    caption_model_instance = BlipForConditionalGeneration.from_pretrained(caption_model).to(device)
+    caption_model_instance = BlipForConditionalGeneration.from_pretrained(
+        caption_model
+    ).to(device)
 
     print("Loading sentence transformer model...")
     sentence_model = SentenceTransformer(embedding_model)
@@ -88,7 +94,11 @@ def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshol
     image_caption_db = {}
 
     # Walk through the source folder and generate captions
-    image_paths = list(source.rglob("*.jpeg")) + list(source.rglob("*.jpg")) + list(source.rglob("*.png"))
+    image_paths = (
+        list(source.rglob("*.jpeg"))
+        + list(source.rglob("*.jpg"))
+        + list(source.rglob("*.png"))
+    )
     print(f"Processing {len(image_paths)} images for captioning...")
 
     for i, img_path in enumerate(image_paths[:100]):
@@ -101,12 +111,14 @@ def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshol
 
             # Generate caption
             with torch.no_grad():
-                out = caption_model_instance.generate(**inputs, max_length=50, num_beams=5)
+                out = caption_model_instance.generate(
+                    **inputs, max_length=50, num_beams=5
+                )
                 caption = processor.decode(out[0], skip_special_tokens=True)
 
             image_caption_db[str(img_path)] = {
                 "caption": caption,
-                "path": str(img_path)
+                "path": str(img_path),
             }
 
         except Exception as e:
@@ -116,7 +128,7 @@ def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshol
     # Save caption database if requested
     if save_caption_db:
         print(f"Saving caption database to {caption_db_file}")
-        with open(caption_db_file, 'w') as f:
+        with open(caption_db_file, "w") as f:
             json.dump(image_caption_db, f, indent=4)
 
     # Create embeddings for target descriptions
@@ -143,15 +155,19 @@ def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshol
                 "similarities": similarities.tolist(),
                 "max_similarity": float(np.max(similarities)),
                 "best_match_idx": int(np.argmax(similarities)),
-                "best_match_description": target_descriptions[np.argmax(similarities)]
+                "best_match_description": target_descriptions[np.argmax(similarities)],
             }
 
     print(f"Found {len(relevant_images)} relevant images above threshold {threshold}")
     return relevant_images, image_caption_db
 
 
-def load_and_analyze_caption_db(caption_db_file, target_descriptions, threshold=0.3,
-                               embedding_model="all-MiniLM-L6-v2"):
+def load_and_analyze_caption_db(
+    caption_db_file,
+    target_descriptions,
+    threshold=0.3,
+    embedding_model="all-MiniLM-L6-v2",
+):
     """
     Load existing caption database and analyze against target descriptions.
     Useful when you already have captions and want to try different target descriptions or thresholds.
@@ -164,7 +180,7 @@ def load_and_analyze_caption_db(caption_db_file, target_descriptions, threshold=
     """
 
     print(f"Loading caption database from {caption_db_file}")
-    with open(caption_db_file, 'r') as f:
+    with open(caption_db_file, "r") as f:
         image_caption_db = json.load(f)
 
     print("Loading sentence transformer model...")
@@ -194,11 +210,12 @@ def load_and_analyze_caption_db(caption_db_file, target_descriptions, threshold=
                 "similarities": similarities.tolist(),
                 "max_similarity": float(np.max(similarities)),
                 "best_match_idx": int(np.argmax(similarities)),
-                "best_match_description": target_descriptions[np.argmax(similarities)]
+                "best_match_description": target_descriptions[np.argmax(similarities)],
             }
 
     print(f"Found {len(relevant_images)} relevant images above threshold {threshold}")
     return relevant_images
+
 
 def inspect_random_images_from_json(json_file, num_images=5):
     """
@@ -208,12 +225,15 @@ def inspect_random_images_from_json(json_file, num_images=5):
     :param num_images: Number of random images to inspect.
     """
 
-    with open(json_file, 'r') as f:
+    with open(json_file, "r") as f:
         all_data = json.load(f)
 
     # get the 5 most relevant images on the basis of the similarity score
     # of the 2nd text prompt
-    data = {k: v for k, v in sorted(all_data.items(), key=lambda item: item[1][0], reverse=True)}
+    data = {
+        k: v
+        for k, v in sorted(all_data.items(), key=lambda item: item[1][0], reverse=True)
+    }
 
     relevant_images = list(data.keys())[:num_images]
     # print the paths of the relevant images
@@ -222,23 +242,22 @@ def inspect_random_images_from_json(json_file, num_images=5):
         print(f"Image Path: {img_path}, Score: {data[img_path][0]}")
         # startfile = Path(img_path)
         img_path = Path(img_path)
-        if '\\p\\' in str(img_path)[:3]:
-            img_path = Path(str(img_path).replace('\\p\\', 'P:\\'))
+        if "\\p\\" in str(img_path)[:3]:
+            img_path = Path(str(img_path).replace("\\p\\", "P:\\"))
         os.startfile(img_path)  # Open the image file using the default viewer
 
     #  plot a histograms in subplot per prompt
-    text_prompts = [
-        "geological cross-section"
-    ]
-    fig, ax = plt.subplots( figsize=(5, 5))
+    text_prompts = ["geological cross-section"]
+    fig, ax = plt.subplots(figsize=(5, 5))
     for i, prompt in enumerate(text_prompts):
         scores = [v[i] for v in data.values()]
         ax.hist(scores, alpha=0.7, label=prompt)
     ax.legend()
-    ax.set_xlabel('Similarity Score')
-    ax.set_ylabel('Frequency')
+    ax.set_xlabel("Similarity Score")
+    ax.set_ylabel("Frequency")
     plt.tight_layout()
     plt.show()
+
 
 def copy_images_to_folder(json_file, output_folder):
     """
@@ -247,7 +266,7 @@ def copy_images_to_folder(json_file, output_folder):
     :param relevant_images: Dictionary of relevant images with their paths and similarity scores.
     :param output_folder: Path to the folder where relevant files will be copied.
     """
-    with open(json_file, 'r') as f:
+    with open(json_file, "r") as f:
         relevant_images = json.load(f)
 
     output = Path(output_folder)
@@ -259,11 +278,11 @@ def copy_images_to_folder(json_file, output_folder):
         counter += 1
         print(f"Copying image {counter}/{len(relevant_images)}")
         img_path = Path(img_path)
-        if '\\p\\' in str(img_path)[:3]:
-            img_path = Path(str(img_path).replace('\\p\\', 'P:\\'))
+        if "\\p\\" in str(img_path)[:3]:
+            img_path = Path(str(img_path).replace("\\p\\", "P:\\"))
         if img_path.exists():
             # rename the image so that the title of teh document is shown
-            name = '_'.join(img_path.parts[3:-1]) + f"_{img_path.name}"
+            name = "_".join(img_path.parts[3:-1]) + f"_{img_path.name}"
             img_dest = output / name
             img_dest.write_bytes(img_path.read_bytes())
         else:

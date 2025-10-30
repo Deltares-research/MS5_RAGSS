@@ -59,11 +59,10 @@ def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshol
                                    caption_db_file="image_captions_db.json"):
     """
     Alternative approach using Hugging Face models for image captioning and text similarity.
-    
+
     1. Generate captions for all images using BLIP
     2. Create embeddings for captions and target descriptions using sentence transformers
     3. Compare similarity between image captions and geological cross-section descriptions
-    
     :param source_folder: Path to the folder containing source files.
     :param target_descriptions: List of text descriptions to compare against (e.g., geological terms).
     :param threshold: Similarity score threshold for relevance.
@@ -156,7 +155,7 @@ def load_and_analyze_caption_db(caption_db_file, target_descriptions, threshold=
     """
     Load existing caption database and analyze against target descriptions.
     Useful when you already have captions and want to try different target descriptions or thresholds.
-    
+
     :param caption_db_file: Path to existing caption database JSON file.
     :param target_descriptions: List of text descriptions to compare against.
     :param threshold: Similarity score threshold for relevance.

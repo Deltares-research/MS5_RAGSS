@@ -6,7 +6,6 @@ import fitz  # PyMuPDF
 def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
     """
     Extract a figure from PDF using Docling-style bbox.
-    
     Args:
         pdf_path (str): Path to the PDF.
         page_num (int): Page index (0-based).
@@ -25,7 +24,7 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
 def read_picture_bbox_return_array(pdf_path, page_num, bbox_dict, dpi=300):
     """
     Extract a figure from PDF using Docling-style bbox.
-    
+
     Args:
         pdf_path (str): Path to the PDF.
         page_num (int): Page index (0-based).

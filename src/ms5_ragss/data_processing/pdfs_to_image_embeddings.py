@@ -1,17 +1,22 @@
 import io
 import os
-import numpy as np
 import pathlib
 
+import faiss
+import numpy as np
 import pymupdf  # PyMuPDF
 import torch
-from PIL import Image
-from transformers import CLIPModel, CLIPProcessor
 from langchain_community.docstore.in_memory import InMemoryDocstore
 from langchain_community.vectorstores import FAISS
-import faiss
 from langchain_huggingface import HuggingFaceEmbeddings
-from transformers import pipeline, BlipProcessor, BlipForConditionalGeneration
+from PIL import Image
+from transformers import (
+    BlipForConditionalGeneration,
+    BlipProcessor,
+    CLIPModel,
+    CLIPProcessor,
+    pipeline,
+)
 
 # Option A: Using the transformers pipeline (simplest)
 _captioner = pipeline(

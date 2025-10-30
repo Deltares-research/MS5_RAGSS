@@ -1,5 +1,6 @@
-import fitz  # PyMuPDF
 import pathlib
+
+import fitz  # PyMuPDF
 
 
 def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
@@ -18,7 +19,7 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
     out_dir = pathlib.Path(out_path).parent
     out_dir.mkdir(parents=True, exist_ok=True)
     pix.save(out_path)
-    
+
     return out_path
 
 def read_picture_bbox_return_array(pdf_path, page_num, bbox_dict, dpi=300):

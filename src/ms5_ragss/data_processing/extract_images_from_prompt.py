@@ -1,16 +1,17 @@
 # filter_geology.py
-from pathlib import Path
-import torch
-import clip
-from PIL import Image
-import numpy as np
-import random
 import json
 import os
+import random
+from pathlib import Path
+
+import clip
 import matplotlib.pyplot as plt
-from transformers import BlipProcessor, BlipForConditionalGeneration
+import numpy as np
+import torch
+from PIL import Image
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
+from transformers import BlipForConditionalGeneration, BlipProcessor
 
 
 def sort_files_relevant_to_topic(source_folder, text_prompts, threshold=0.28):
@@ -51,10 +52,10 @@ def sort_files_relevant_to_topic(source_folder, text_prompts, threshold=0.28):
     return relevant_images
 
 
-def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshold=0.3, 
+def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshold=0.3,
                                    caption_model="Salesforce/blip-image-captioning-base",
-                                   embedding_model="all-MiniLM-L6-v2", 
-                                   save_caption_db=True, 
+                                   embedding_model="all-MiniLM-L6-v2",
+                                   save_caption_db=True,
                                    caption_db_file="image_captions_db.json"):
     """
     Alternative approach using Hugging Face models for image captioning and text similarity.
@@ -72,70 +73,70 @@ def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshol
     :param caption_db_file: File to save the caption database.
     :return: Dictionary of relevant images with their paths, captions, and similarity scores.
     """
-    
+
     source = Path(source_folder)
-    
+
     # Initialize models
     print("Loading image captioning model...")
     device = "cuda" if torch.cuda.is_available() else "cpu"
     processor = BlipProcessor.from_pretrained(caption_model, use_fast=True)
     caption_model_instance = BlipForConditionalGeneration.from_pretrained(caption_model).to(device)
-    
+
     print("Loading sentence transformer model...")
     sentence_model = SentenceTransformer(embedding_model)
-    
+
     # Create caption database
     image_caption_db = {}
-    
+
     # Walk through the source folder and generate captions
     image_paths = list(source.rglob("*.jpeg")) + list(source.rglob("*.jpg")) + list(source.rglob("*.png"))
     print(f"Processing {len(image_paths)} images for captioning...")
-    
+
     for i, img_path in enumerate(image_paths[:100]):
         print(f"Processing image {i+1}/{len(image_paths)}")
-        
+
         try:
             # Load and preprocess image
             image = Image.open(img_path).convert("RGB")
             inputs = processor(image, return_tensors="pt").to(device)
-            
+
             # Generate caption
             with torch.no_grad():
                 out = caption_model_instance.generate(**inputs, max_length=50, num_beams=5)
                 caption = processor.decode(out[0], skip_special_tokens=True)
-            
+
             image_caption_db[str(img_path)] = {
                 "caption": caption,
                 "path": str(img_path)
             }
-            
+
         except Exception as e:
             print(f"Error processing {img_path}: {e}")
             continue
-    
+
     # Save caption database if requested
     if save_caption_db:
         print(f"Saving caption database to {caption_db_file}")
         with open(caption_db_file, 'w') as f:
             json.dump(image_caption_db, f, indent=4)
-    
+
     # Create embeddings for target descriptions
     print("Creating embeddings for target descriptions...")
     target_embeddings = sentence_model.encode(target_descriptions)
-    
+
     # Create embeddings for all captions
     print("Creating embeddings for image captions...")
     captions = [data["caption"] for data in image_caption_db.values()]
     caption_embeddings = sentence_model.encode(captions)
-    
+
     # Calculate similarities
     print("Calculating similarities...")
     relevant_images = {}
-    
+
     for i, (img_path, img_data) in enumerate(image_caption_db.items()):
         caption_embedding = caption_embeddings[i].reshape(1, -1)
         similarities = cosine_similarity(caption_embedding, target_embeddings)[0]
-        
+
         # Check if any similarity exceeds threshold
         if np.any(similarities >= threshold):
             relevant_images[img_path] = {
@@ -145,12 +146,12 @@ def sort_files_relevant_to_topic_hf(source_folder, target_descriptions, threshol
                 "best_match_idx": int(np.argmax(similarities)),
                 "best_match_description": target_descriptions[np.argmax(similarities)]
             }
-    
+
     print(f"Found {len(relevant_images)} relevant images above threshold {threshold}")
     return relevant_images, image_caption_db
 
 
-def load_and_analyze_caption_db(caption_db_file, target_descriptions, threshold=0.3, 
+def load_and_analyze_caption_db(caption_db_file, target_descriptions, threshold=0.3,
                                embedding_model="all-MiniLM-L6-v2"):
     """
     Load existing caption database and analyze against target descriptions.
@@ -162,31 +163,31 @@ def load_and_analyze_caption_db(caption_db_file, target_descriptions, threshold=
     :param embedding_model: Sentence transformer model for text embeddings.
     :return: Dictionary of relevant images with their paths, captions, and similarity scores.
     """
-    
+
     print(f"Loading caption database from {caption_db_file}")
     with open(caption_db_file, 'r') as f:
         image_caption_db = json.load(f)
-    
+
     print("Loading sentence transformer model...")
     sentence_model = SentenceTransformer(embedding_model)
-    
+
     # Create embeddings for target descriptions
     print("Creating embeddings for target descriptions...")
     target_embeddings = sentence_model.encode(target_descriptions)
-    
+
     # Create embeddings for all captions
     print("Creating embeddings for image captions...")
     captions = [data["caption"] for data in image_caption_db.values()]
     caption_embeddings = sentence_model.encode(captions)
-    
+
     # Calculate similarities
     print("Calculating similarities...")
     relevant_images = {}
-    
+
     for i, (img_path, img_data) in enumerate(image_caption_db.items()):
         caption_embedding = caption_embeddings[i].reshape(1, -1)
         similarities = cosine_similarity(caption_embedding, target_embeddings)[0]
-        
+
         # Check if any similarity exceeds threshold
         if np.any(similarities >= threshold):
             relevant_images[img_path] = {
@@ -196,7 +197,7 @@ def load_and_analyze_caption_db(caption_db_file, target_descriptions, threshold=
                 "best_match_idx": int(np.argmax(similarities)),
                 "best_match_description": target_descriptions[np.argmax(similarities)]
             }
-    
+
     print(f"Found {len(relevant_images)} relevant images above threshold {threshold}")
     return relevant_images
 
@@ -211,7 +212,7 @@ def inspect_random_images_from_json(json_file, num_images=5):
     with open(json_file, 'r') as f:
         all_data = json.load(f)
 
-    # get the 5 most relevant images on the basis of the similarity score 
+    # get the 5 most relevant images on the basis of the similarity score
     # of the 2nd text prompt
     data = {k: v for k, v in sorted(all_data.items(), key=lambda item: item[1][0], reverse=True)}
 

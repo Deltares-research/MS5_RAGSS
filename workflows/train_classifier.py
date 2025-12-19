@@ -44,11 +44,10 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
+import torchvision
 from torch.optim.lr_scheduler import CosineAnnealingLR
 from torch.utils.data import DataLoader, Subset
-import torchvision
 from torchvision import transforms
-
 
 # ----------------------------
 # Utils

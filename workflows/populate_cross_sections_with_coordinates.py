@@ -1,27 +1,28 @@
 import json
 import pathlib
 import pickle
-from docling_core.transforms.chunker import HierarchicalChunker
+import re
+
+import chromadb
+import urllib3
+from chromadb.utils import embedding_functions
 from docling.chunking import HybridChunker
-from docling.document_converter import DocumentConverter
-from langchain_docling.loader import ExportType
 from docling.datamodel.accelerator_options import AcceleratorDevice, AcceleratorOptions
-from langchain.schema import HumanMessage, SystemMessage
-from langchain_huggingface import HuggingFaceEmbeddings
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import (
     PdfPipelineOptions,
 )
+from docling.document_converter import DocumentConverter
+from docling_core.transforms.chunker import HierarchicalChunker
 from docling_core.transforms.chunker.hybrid_chunker import HybridChunker
 from docling_core.transforms.chunker.tokenizer.base import BaseTokenizer
 from docling_core.transforms.chunker.tokenizer.huggingface import HuggingFaceTokenizer
+from langchain.schema import HumanMessage, SystemMessage
+from langchain_docling.loader import ExportType
+from langchain_huggingface import HuggingFaceEmbeddings
 from transformers import AutoTokenizer
 
-import chromadb
-from chromadb.utils import embedding_functions
 from ms5_ragss.chat import ChatBot
-import re
-import urllib3
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -124,7 +125,7 @@ if __name__ == "__main__":
                 ids=ids, embeddings=embeddings, metadatas=metadatas, documents=documents
             )
             results = collection.query(
-                query_texts=[f"What is the bbox or coordinates of the cross section"],
+                query_texts=["What is the bbox or coordinates of the cross section"],
                 n_results=10,
             )
             # get the context from the results

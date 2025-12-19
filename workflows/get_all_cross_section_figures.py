@@ -1,8 +1,9 @@
 # Call this one from the command line to start the chatbot and have fun!
 
+import json
+
 import requests
 from requests.packages.urllib3.exceptions import InsecureRequestWarning
-import json
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 

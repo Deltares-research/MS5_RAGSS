@@ -1,6 +1,7 @@
-import pickle
-import pathlib
 import json
+import pathlib
+import pickle
+
 import fitz  # PyMuPDF
 import matplotlib.pyplot as plt
 from langchain_docling import DoclingLoader

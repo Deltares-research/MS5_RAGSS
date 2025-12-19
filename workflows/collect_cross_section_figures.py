@@ -1,8 +1,9 @@
 # Call this one from the command line to start the chatbot and have fun!
 
-import requests
 import json
 import pathlib
+
+import requests
 from requests.packages.urllib3.exceptions import InsecureRequestWarning
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
@@ -12,9 +13,10 @@ from langchain.schema import (
     SystemMessage,
 )
 
+from ms5_ragss.data_processing.images import extract_figure_from_bbox
+
 # 2017_SPLASHCOS_BOOK
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
-from ms5_ragss.data_processing.images import extract_figure_from_bbox
 
 
 def ask_the_llm(llm, question):

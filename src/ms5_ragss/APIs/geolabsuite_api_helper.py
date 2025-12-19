@@ -13,7 +13,7 @@ urllib3.disable_warnings()
 
 @dataclass
 class GeolabSuiteApi:
-    host: str = "geolab-test.avi.directory.intra"
+    host: str = "geolab.avi.directory.intra"
     port: Optional[int] = 0
     protocol: str = "https"
 

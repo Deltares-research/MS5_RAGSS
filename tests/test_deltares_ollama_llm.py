@@ -1,8 +1,9 @@
-import pytest
 import os
 
+import pytest
+from langchain.messages import HumanMessage, SystemMessage
+
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM, Metadata
-from langchain.schema import SystemMessage, HumanMessage
 
 MODELS = [
     "gemma3:27b",

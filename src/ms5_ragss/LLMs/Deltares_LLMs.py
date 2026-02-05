@@ -3,12 +3,14 @@ from typing import Any, List, Optional
 
 import requests
 from langchain.chat_models.base import BaseChatModel
-from langchain.schema import (
+from langchain.messages import (
     AIMessage,
-    ChatGeneration,
-    ChatResult,
     HumanMessage,
     SystemMessage,
+)
+from langchain_core.outputs import (
+    ChatGeneration,
+    ChatResult,
 )
 from pydantic import BaseModel
 

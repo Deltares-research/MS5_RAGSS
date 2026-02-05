@@ -1,12 +1,12 @@
 from functools import singledispatch
 
-from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
 @singledispatch
 def chunk_text(
-    text: dict | list | str,
+    text: dict | list | str | Document,
     chunk_size: int = 500,
     chunk_overlap: int = 200,
     metadata: dict = None,
@@ -16,7 +16,8 @@ def chunk_text(
 
     Parameters
     ----------
-    text : dict | str
+    text : dict | str | list | Document
+        The input text to be split. Can be a string, a list of strings or langchain Document objects, or a dictionary (which will be converted to a list of "key: value" strings).
         The text to be split into chunks.
     chunk_size : int, optional
         The size of each chunk. Default is 500.

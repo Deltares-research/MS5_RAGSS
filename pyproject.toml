@@ -25,15 +25,17 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Topic :: Scientific/Engineering",
 ]
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 dependencies = [
     "azure-core",
     "azure-search-documents",
     "matplotlib", 
     "pillow", 
     "pymupdf",
-	"faiss-cpu"
-, "geodatareader @ git+https://github.com/PlatypusBytes/GeoDataReader", "d-geolib-plus @ git+https://github.com/Deltares/GEOLib-Plus", "geost @ git+https://github.com/Deltares-research/geost.git@feature/xml?rev_type=branch"]
+	"faiss-cpu",
+ 	# "geodatareader @ git+https://github.com/PlatypusBytes/GeoDataReader", 
+	# "d-geolib-plus @ git+https://github.com/Deltares/GEOLib-Plus"
+]
 
 [project.urls]
 Homepage = "https://github.com/Deltares-research/MS5_RAGSS"
@@ -54,7 +56,7 @@ channels = ["conda-forge"]
 platforms = ["win-64", "linux-64"]
 
 [tool.pixi.dependencies]
-python = ">=3.12"
+python = ">=3.13"
 azure-core = "*" 
 azure-search-documents = "*"
 matplotlib = "*"
@@ -72,12 +74,17 @@ bs4 = "*"
 sentence-transformers = "*"
 streamlit = "*"
 pydantic = "*"
-pyarrow = "<21.0.0"
+pyarrow = "*"
+pyproj = "*"
+lxml = "*"
+datasets = "*"
+pydap = "*"
 
 
 [tool.pixi.pypi-dependencies]
 ms5_ragss = { path = ".", editable = true }
 langchain-ollama = "*"
+geost = "*"
 
 [tool.pixi.tasks]
 test = "python -m pytest --verbose --cov=src --cov-report xml --cov-report term"
@@ -85,12 +92,12 @@ docs = "sphinx-build -b html docs ./docs/build"
 format = "black ."
 lint = "ruff check --fix ./src"
 
-[tool.pixi.feature.py312.dependencies]
-python = "3.12.*"
+[tool.pixi.feature.py313.dependencies]
+python = "3.13.*"
 
 [tool.pixi.environments]
-default = { features = ["py312"], solve-group = "py312" }
-py312 = { features = ["py312"], solve-group = "py312" }
+default = { features = ["py313"], solve-group = "py313" }
+py313 = { features = ["py313"], solve-group = "py313" }
 
 [tool.pytest.ini_options]
 testpaths = [

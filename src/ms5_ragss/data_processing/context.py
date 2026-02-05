@@ -1,5 +1,5 @@
+from geost import bro_api_read
 from geost.bro import GeoTop
-from geost.io.read import bro_api_read
 from shapely.geometry import Point
 
 from ms5_ragss.data_processing.documents import (

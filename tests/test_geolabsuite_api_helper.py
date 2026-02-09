@@ -1,6 +1,8 @@
-import pytest
 import os
 from unittest.mock import patch
+
+import pytest
+
 from ms5_ragss.APIs.geolabsuite_api_helper import GeolabSuiteApi
 
 

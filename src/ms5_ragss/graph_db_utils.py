@@ -6,6 +6,7 @@ import re
 from langchain.schema import HumanMessage
 import json
 import tqdm
+import time
 import os
 from sentence_transformers import CrossEncoder
 
@@ -42,16 +43,27 @@ class GraphRetriever:
         self.min_chunk_words = min_chunk_words
         self.chat_bot = ChatBot()
         self.embedded_nodes = {}
-        for n, d in tqdm.tqdm(G.nodes(data=True), desc="Collecting embedded nodes"):
-            if relational_similarity_db_json.get(n):
-                if relational_similarity_db_json[n].get("name") == "text":
-                    # check if d is arleady part of embedded nodes (n can be different but d can be same)
-                    if not self.check_if_chunk_is_duplicate(d) and self.filter_chunk(d.get("text", "")):
-                        self.embedded_nodes[n] = d
-                        # get vector of embedding
-                        neighboors = [sn for sn in G.neighbors(n) if "Vector" in sn]
-                        if neighboors:
-                            self.embedded_nodes[n]["embedding"] = G.nodes[neighboors[0]].get("embedding", [])
+        # Pre-filter nodes by type first (much faster)
+        chunk_nodes = [(n, d) for n, d in G.nodes(data=True) 
+                       if relational_similarity_db_json.get(n, {}).get("name") == "text"]
+
+        seen_texts = set()  # Use set for O(1) duplicate checking instead of list iteration
+
+        for n, d in tqdm.tqdm(chunk_nodes, desc="Collecting embedded nodes"):
+            text = d.get("text", "")
+
+            # Check duplicate with set (much faster than iterating embedded_nodes)
+            if text in seen_texts or not self.filter_chunk(text):
+                continue
+            
+            seen_texts.add(text)
+            self.embedded_nodes[n] = d
+
+            # Get embedding directly from graph without list comprehension
+            for neighbor in G.neighbors(n):
+                if "Vector" in neighbor:
+                    self.embedded_nodes[n]["embedding"] = G.nodes[neighbor].get("embedding", [])
+                    break  # Stop after first Vector node found
         self.embedded_node_ids = list(self.embedded_nodes.keys())
         self.embedded_node_embeddings = np.array([d["embedding"] for d in self.embedded_nodes.values()])
         self.embedding_model = embedding_model
@@ -62,8 +74,23 @@ class GraphRetriever:
         return "Use the following context to answer the question below."""
 
     def save_model(self, path):
-        with open(path, "wb") as f:
-            pickle.dump(self, f)
+        # Temporarily remove unpicklable objects
+        embedding_model = self.embedding_model
+        chat_bot = self.chat_bot
+        cross_encoder = self.cross_encoder
+        
+        self.embedding_model = None
+        self.chat_bot = None
+        self.cross_encoder = None
+        
+        try:
+            with open(path, "wb") as f:
+                pickle.dump(self, f)
+        finally:
+            # Restore them
+            self.embedding_model = embedding_model
+            self.chat_bot = chat_bot
+            self.cross_encoder = cross_encoder
     
     def invoke_and_ask_chat_bot(self, prompt):
         response = self.chat_bot.chat([HumanMessage(content=prompt)])
@@ -259,26 +286,28 @@ def get_chuck_from_vector_node(G, vector_node):
 
 
 if __name__ == "__main__":
-    main_path = r"P:\11211476-ragss\vectorstores\graph_database_full"
+    main_path = r"graph_database_le_bench"
     # Example usage
+    load_start = time.time()
     with open(f"{main_path}/knowledge_graph_full.pkl", "rb") as f:
         G = pickle.load(f)
+    load_end = time.time()
+    print(f"Loaded graph in {load_end - load_start:.2f} seconds.")
     print(f"Graph has {G.number_of_nodes()} nodes and {G.number_of_edges()} edges.")
     with open(f"{main_path}/relational_similarity_scores_full.pkl", "rb") as f:
         relational_similarity_db = pickle.load(f)
     print(f"Relational similarity DB has {len(relational_similarity_db)} entries.")
-    with open(f"{main_path}/embedded_nodes_full.json", "r", encoding="utf-8") as f:
+    with open(f"{main_path}/knowledge_graph_full.json", "r", encoding="utf-8") as f:
         relational_similarity_db_json = json.load(f)
     print(f"Embedded nodes JSON has {len(relational_similarity_db_json)} entries.")
-    
-    
-    embedding_model = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
-    #if 'graph_retriever_full_bm.pkl' in os.listdir(main_path):
-    #    with open(f"{main_path}/graph_retriever_full_bm.pkl", "rb") as f:
-    #        retriever = pickle.load(f)
-    #else:
-    retriever = GraphRetriever(G, embedding_model, relational_similarity_db, relational_similarity_db_json)
+    embedding_model = HuggingFaceEmbeddings(model_name=r"P:\11211476-ragss\embedding_snaps\Qwen3-Embedding-8B")
+
+    if 'graph_retriever_full_bm.pkl' in os.listdir(main_path):
+        with open(f"{main_path}/graph_retriever_full_bm.pkl", "rb") as f:
+            retriever = pickle.load(f)
+    else:
+        retriever = GraphRetriever(G, embedding_model, relational_similarity_db, relational_similarity_db_json)
         #retriever.save_model(f"{main_path}/graph_retriever_full_bm.pkl")
     
     # open benchmark questions
@@ -301,13 +330,19 @@ if __name__ == "__main__":
         
         for alpha in alphas:
             beta = 1.0 - alpha
+            # get retrieved chunks
+            context = retriever.hybrid_retriever(query, top_k=top_k, anchor_nodes=3, alpha=alpha, beta=beta)
+            context_text = ""
+            for idx, ctx in enumerate(context):
+                context_text += f"Context {idx+1} (Score: {ctx['hybrid_score']:.4f}): {ctx['chunk']}\n"
             print(f"Running hybrid retriever with alpha={alpha}, beta={beta}")
             results = retriever.ask_chat_bot(query=query)
             
             test_case = {
                 "alpha": alpha,
                 "beta": beta,
-                "results": results
+                "results": results,
+                "context": context
             }
             question_results["test_cases"].append(test_case)
         
@@ -315,7 +350,7 @@ if __name__ == "__main__":
     
     # Save all results to a single JSON file
     import os
-    os.makedirs("retrieval_results", exist_ok=True)
+    os.makedirs("retrieval_results_le_bench", exist_ok=True)
     
-    with open("retrieval_results/question_response.json", "w", encoding="utf-8") as f:
+    with open("retrieval_results_le_bench/question_response.json", "w", encoding="utf-8") as f:
         json.dump(all_results, f, indent=2, ensure_ascii=False)

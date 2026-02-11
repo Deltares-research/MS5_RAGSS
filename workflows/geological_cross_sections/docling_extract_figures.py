@@ -23,6 +23,7 @@ Outputs:
 A nested dict mapping document names to figure metadata (saved as all_figures.json when run).
 Optional extracted PNG images when plot=True or extract_figure_from_bbox is called.
 """
+
 import pickle
 import pathlib
 import json
@@ -58,7 +59,7 @@ def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
         global_figures: dict to accumulate results across documents.
         pkl_file: path to the original PKL file (for reference in metadata).
         plot: if True, also extract and save figure images from the original PDF.
-    
+
     Returns:
         Updated global_figures dict with entries for the current document.
     """
@@ -84,16 +85,16 @@ def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
         global_figures[data.name][picture_item.self_ref]["annotation"] = (
             picture_item.annotations[0].text
         )
-        global_figures[data.name][picture_item.self_ref][
-            "picture"
-        ] = picture_item_as_dict
+        global_figures[data.name][picture_item.self_ref]["picture"] = (
+            picture_item_as_dict
+        )
         global_figures[data.name][picture_item.self_ref]["page_no"] = (
             picture_item.prov[0].page_no - 1
         )
         global_figures[data.name][picture_item.self_ref]["bbox"] = bbox_as_dict
-        global_figures[data.name][picture_item.self_ref][
-            "document_location"
-        ] = document_location
+        global_figures[data.name][picture_item.self_ref]["document_location"] = (
+            document_location
+        )
         global_figures[data.name][picture_item.self_ref]["pkl_file"] = str(pkl_file)
         if plot:
             extract_figure_from_bbox(

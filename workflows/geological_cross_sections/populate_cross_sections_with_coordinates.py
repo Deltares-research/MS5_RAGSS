@@ -143,9 +143,13 @@ def process_figure_collection(
     """
     collection_name = sanitize_collection_name(doc_name)
     if collection_name in [col.name for col in client.list_collections()]:
-        collection = client.get_collection(name=collection_name, embedding_function=embedding_func)
+        collection = client.get_collection(
+            name=collection_name, embedding_function=embedding_func
+        )
     else:
-        collection = client.create_collection(name=collection_name, embedding_function=embedding_func)
+        collection = client.create_collection(
+            name=collection_name, embedding_function=embedding_func
+        )
 
     for figure_id, figure in figures.items():
         docling_pickle = figure.get("pkl_file")
@@ -159,14 +163,21 @@ def process_figure_collection(
         for i, chunk in enumerate(chunker.chunk(docling_data)):
             emb = embed_text(chunk.text, embedding_model)
             ids.append(f"{figure_id}_chunk_{i}")
-            metadatas.append({"source": doc_name, "figure_id": figure_id, "text": chunk.text})
+            metadatas.append(
+                {"source": doc_name, "figure_id": figure_id, "text": chunk.text}
+            )
             documents.append(f"{doc_name}_{figure_id}_chunk_{i}")
             embeddings.append(emb)
 
         if ids:
-            collection.upsert(ids=ids, embeddings=embeddings, metadatas=metadatas, documents=documents)
+            collection.upsert(
+                ids=ids, embeddings=embeddings, metadatas=metadatas, documents=documents
+            )
 
-        results = collection.query(query_texts=["What is the bbox or coordinates of the cross section"], n_results=10)
+        results = collection.query(
+            query_texts=["What is the bbox or coordinates of the cross section"],
+            n_results=10,
+        )
         context = " ".join([doc["text"] for doc in results["metadatas"][0]])
         prompt = prompt_template.format(context=context)
         messages = [HumanMessage(content=prompt)]
@@ -177,7 +188,10 @@ def process_figure_collection(
     return figures
 
 
-def main(input_json: str = "cross_section_figures_finer.json", output_json: str = "cross_section_figures_with_coordinates.json"):
+def main(
+    input_json: str = "cross_section_figures_finer.json",
+    output_json: str = "cross_section_figures_with_coordinates.json",
+):
     with open(input_json, "r") as f:
         data = json.load(f)
 
@@ -185,7 +199,9 @@ def main(input_json: str = "cross_section_figures_finer.json", output_json: str 
 
     embed_text_model_name = "sentence-transformers/all-MiniLM-L6-v2"
     tokenizer, chunker = configure_tokenizer_and_chunker(embed_text_model_name)
-    print(f"Tokenizer max tokens: {getattr(tokenizer, 'get_max_tokens', lambda: 'unknown')()}")
+    print(
+        f"Tokenizer max tokens: {getattr(tokenizer, 'get_max_tokens', lambda: 'unknown')()}"
+    )
 
     embedding_model, embedding_func = configure_embedding_models(embed_text_model_name)
     client = get_chroma_client(path="./chroma_db")
@@ -195,7 +211,13 @@ def main(input_json: str = "cross_section_figures_finer.json", output_json: str 
     for idx, (doc_name, figures) in enumerate(data.items(), start=1):
         print(f"Processing {idx}/{total}: {doc_name} with {len(figures)} figures")
         updated = process_figure_collection(
-            doc_name, figures, chunker, embedding_model, embedding_func, client, chat_bot
+            doc_name,
+            figures,
+            chunker,
+            embedding_model,
+            embedding_func,
+            client,
+            chat_bot,
         )
         cross_section_figures[doc_name] = updated
 

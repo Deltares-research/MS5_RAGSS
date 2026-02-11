@@ -73,7 +73,9 @@ def indentify_cross_sections(data, llm, plot=True):
                             # To pathlib
                             document_location = fig_info["document_location"]
                             # from linux to windows path
-                            document_location = document_location.replace("/p/", "P:/").replace("\\", "/")
+                            document_location = document_location.replace(
+                                "/p/", "P:/"
+                            ).replace("\\", "/")
                             # output_cross_sections folder make if not exists
                             pathlib.Path("output_cross_sections_finer").mkdir(
                                 parents=True, exist_ok=True

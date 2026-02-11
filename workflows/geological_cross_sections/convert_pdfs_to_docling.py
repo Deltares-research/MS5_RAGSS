@@ -13,17 +13,20 @@ Functions:
 
 """
 
+import pathlib
+import pickle
+from pathlib import Path
+
 from docling.datamodel.base_models import InputFormat
-from docling.datamodel.pipeline_options import PdfPipelineOptions
+from docling.datamodel.pipeline_options import (
+    PdfPipelineOptions,
+    smolvlm_picture_description,
+)
 from docling.document_converter import (
+    DoclingParseV4DocumentBackend,
     DocumentConverter,
     PdfFormatOption,
-    DoclingParseV4DocumentBackend,
 )
-from docling.datamodel.pipeline_options import smolvlm_picture_description
-from pathlib import Path
-import pickle
-import pathlib
 
 
 def configure_docling_pipeline():

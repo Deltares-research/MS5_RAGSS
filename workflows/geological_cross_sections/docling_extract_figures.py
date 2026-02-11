@@ -24,9 +24,10 @@ A nested dict mapping document names to figure metadata (saved as all_figures.js
 Optional extracted PNG images when plot=True or extract_figure_from_bbox is called.
 """
 
-import pickle
-import pathlib
 import json
+import pathlib
+import pickle
+
 import fitz  # PyMuPDF
 import matplotlib.pyplot as plt
 from langchain_docling import DoclingLoader

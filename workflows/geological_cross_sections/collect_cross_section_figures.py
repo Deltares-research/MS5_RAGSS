@@ -1,20 +1,21 @@
 # Call this one from the command line to start the chatbot and have fun!
 
-import requests
 import json
 import pathlib
-from requests.packages.urllib3.exceptions import InsecureRequestWarning
 
-requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
-
+import requests
 from langchain.schema import (
     HumanMessage,
     SystemMessage,
 )
+from requests.packages.urllib3.exceptions import InsecureRequestWarning
+
+from ms5_ragss.data_processing.images import extract_figure_from_bbox
 
 # 2017_SPLASHCOS_BOOK
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
-from ms5_ragss.data_processing.images import extract_figure_from_bbox
+
+requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
 
 def ask_the_llm(llm, question):
@@ -87,7 +88,7 @@ def indentify_cross_sections(data, llm, plot=True):
                                     fig_info["bbox"],
                                     f"output_cross_sections_finer/extracted_{doc_name}_{fig_id}.png",
                                 )
-                            except:
+                            except Exception:
                                 print("File not found")
                         print(
                             f"Identified cross section in {doc_name}, figure {fig_id}, llm answer: {response if not answer_simple else 'simple keyword match'}"

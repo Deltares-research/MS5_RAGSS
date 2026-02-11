@@ -11,19 +11,19 @@ import json
 import pathlib
 import pickle
 import re
-import urllib3
 
+import chromadb
+import urllib3
+from chromadb.utils import embedding_functions
+from docling_core.transforms.chunker.hybrid_chunker import HybridChunker
 from docling_core.transforms.chunker.tokenizer.base import BaseTokenizer
 from docling_core.transforms.chunker.tokenizer.huggingface import (
     HuggingFaceTokenizer,
 )
-from docling_core.transforms.chunker.hybrid_chunker import HybridChunker
 from langchain.schema import HumanMessage
 from langchain_huggingface import HuggingFaceEmbeddings
 from transformers import AutoTokenizer
 
-import chromadb
-from chromadb.utils import embedding_functions
 from ms5_ragss.chat import ChatBot
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)

@@ -131,7 +131,7 @@ def describe_dino_borehole_layerdata(row: pd.Series) -> Document:
         A Document object containing the description of the LayeredData.
     """
     ""
-    description = f"In borehole {row["nr"]}, the layer between {row["surface"] - row["top"]} and {row["surface"] - row["bottom"]} m NAP at location x = {row['x']} and y = {row['y']} is composed of {MainLithology5104[row["lith"]]}"
+    description = f"In borehole {row['nr']}, the layer between {row['surface'] - row['top']} and {row['surface'] - row['bottom']} m NAP at location x = {row['x']} and y = {row['y']} is composed of {MainLithology5104[row['lith']]}"
     metadata = {
         "borehole_id": row["nr"],
         "x": row["x"],

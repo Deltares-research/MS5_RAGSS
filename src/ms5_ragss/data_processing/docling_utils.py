@@ -39,9 +39,9 @@ def get_figures_from_document(data, global_figures, pkl_file, plot=False):
         global_figures[data.name][picture_item.self_ref]["annotation"] = (
             picture_item.annotations[0].text
         )
-        global_figures[data.name][picture_item.self_ref][
-            "picture"
-        ] = picture_item_as_dict
+        global_figures[data.name][picture_item.self_ref]["picture"] = (
+            picture_item_as_dict
+        )
         global_figures[data.name][picture_item.self_ref]["page_no"] = (
             picture_item.prov[0].page_no - 1
         )

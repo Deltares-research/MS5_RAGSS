@@ -1,16 +1,18 @@
-
-from ms5_ragss.data_processing.docling_utils import find_and_loop_over_pkl_files, find_pdf_in_dir
 import json
 import pathlib
-from ms5_ragss.chat import ChatBot
-from geotext import GeoText
-from pypdf import PdfReader
-from langchain.schema import HumanMessage
-from langchain.embeddings import HuggingFaceEmbeddings
 import re
-import urllib3
-from ms5_ragss.chat import ChatBot
 
+import urllib3
+from geotext import GeoText
+from langchain.embeddings import HuggingFaceEmbeddings
+from langchain.schema import HumanMessage
+from pypdf import PdfReader
+
+from ms5_ragss.chat import ChatBot
+from ms5_ragss.data_processing.docling_utils import (
+    find_and_loop_over_pkl_files,
+    find_pdf_in_dir,
+)
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -34,7 +36,7 @@ PROMPT_EXTRACT_VALUES = """
 I will provide you with a part of an extracted document.
 Extract the following metadata fields from the document and provide them in a JSON format.
 Do not include any fields that are not present in the document. If a field is not present, omit it from the JSON.
-Can you also make sure that the geographical locations are refering to to the locations investigated in the study, 
+Can you also make sure that the geographical locations are refering to to the locations investigated in the study,
 not the affiliations of the authors.
 The metadata fields to extract are:
 - Title
@@ -51,7 +53,7 @@ Output format (strict):
     "authors": [<author1>, <author2>, ...],
     "publication_year": <year>,
     "publication_type": <type>,
-    "geographical_location": 
+    "geographical_location":
         "cities": [<city1>, <city2>, ...],
         "countries": [<country1>, <country2>, ...]
     ,
@@ -62,6 +64,7 @@ Document: {context}
 """
 
 WITH_LLM = True
+
 
 def extract_geografical_location_from_document(docling_document):
     geografical_location = None
@@ -81,47 +84,50 @@ def extract_geografical_location_from_document(docling_document):
         }
     return geografical_location
 
+
 def get_title_from_document(docling_document):
     title = None
     for text_item in docling_document.texts:
         if getattr(text_item, "label", None) == "title":
             title = text_item.text
     for text_item in docling_document.texts:
-        if getattr(text_item, "label", None) == 'section_header':
+        if getattr(text_item, "label", None) == "section_header":
             title = text_item.text
     return title
+
 
 def get_document_metadata(pdf_location):
     reader = PdfReader(pdf_location)
     metadata = reader.metadata
     return metadata
 
+
 def parse_llm_json_response(response_text):
     """
     Parse JSON from LLM response that may contain thinking tags and markdown code blocks.
-    
+
     Args:
         response_text: Raw text response from LLM
-        
+
     Returns:
         Parsed JSON as dictionary, or None if parsing fails
     """
     try:
         # Remove thinking tags
-        text = re.sub(r'<think>.*?</think>', '', response_text, flags=re.DOTALL)
-        
+        text = re.sub(r"<think>.*?</think>", "", response_text, flags=re.DOTALL)
+
         # Extract JSON from code blocks (```json ... ```)
-        json_match = re.search(r'```json\s*\n(.*?)\n```', text, re.DOTALL)
+        json_match = re.search(r"```json\s*\n(.*?)\n```", text, re.DOTALL)
         if json_match:
             json_str = json_match.group(1)
         else:
             # Try to find JSON without code blocks
-            json_match = re.search(r'\{.*\}', text, re.DOTALL)
+            json_match = re.search(r"\{.*\}", text, re.DOTALL)
             if json_match:
                 json_str = json_match.group(0)
             else:
                 return None
-        
+
         # Parse JSON
         return json.loads(json_str)
     except json.JSONDecodeError as e:
@@ -132,10 +138,10 @@ def parse_llm_json_response(response_text):
         return None
 
 
-def extract_text_with_llm(docling_document, chat_bot, prompt_template=PROMPT_EXTRACT_VALUES):
+def extract_text_with_llm(
+    docling_document, chat_bot, prompt_template=PROMPT_EXTRACT_VALUES
+):
     element_tree = docling_document.export_to_element_tree()
-    max_token = 5000
-    max_char = max_token * 4  # rough estimate
     prompt = prompt_template.format(context=element_tree)
     # crop prompt to max 8000 characters
     if len(prompt) > 8000:
@@ -152,9 +158,11 @@ def extract_text_with_llm(docling_document, chat_bot, prompt_template=PROMPT_EXT
     else:
         return None
 
+
 def embed_text(embedding_model, text):
     embedding = embedding_model.embed_query(text)
     return embedding
+
 
 def process_document(docling_document, chat_bot, embedding_model):
     pdf_location = find_pdf_in_dir(
@@ -168,7 +176,9 @@ def process_document(docling_document, chat_bot, embedding_model):
     document_dictionary["document_name"] = docling_document.name
     document_dictionary["pdf_location"] = str(pdf_location)
     text_chunks = [subt.text for subt in docling_document.texts]
-    type_text_chunks = [str(getattr(subt, "label", "unknown")) for subt in docling_document.texts]
+    type_text_chunks = [
+        str(getattr(subt, "label", "unknown")) for subt in docling_document.texts
+    ]
     page_numbers = [subt.prov[0].page_no for subt in docling_document.texts]
     embeddings = [embed_text(embedding_model, text) for text in text_chunks]
     document_dictionary["text"] = text_chunks
@@ -176,7 +186,9 @@ def process_document(docling_document, chat_bot, embedding_model):
     document_dictionary["page_no"] = page_numbers
     document_dictionary["vector"] = embeddings
     # save the dictionary as a json file
-    with open(f"output_metadata/{docling_document.name}_metadata.json", "w", encoding="utf-8") as f:
+    with open(
+        f"output_metadata/{docling_document.name}_metadata.json", "w", encoding="utf-8"
+    ) as f:
         json.dump(document_dictionary, f, ensure_ascii=False, indent=4)
 
 
@@ -186,12 +198,16 @@ if __name__ == "__main__":
         directory_pickles, len_limit=3000
     )
     # huggingface embedding model
-    embedding_model = HuggingFaceEmbeddings(model_name=r"P:\11211476-ragss\embedding_snaps\Qwen3-Embedding-8B")
+    embedding_model = HuggingFaceEmbeddings(
+        model_name=r"P:\11211476-ragss\embedding_snaps\Qwen3-Embedding-8B"
+    )
     # output local dir json files mkdir if not exist
     pathlib.Path("output_metadata").mkdir(parents=True, exist_ok=True)
     print(f"Extracted {len(extracted_docling_documents)} docling documents.")
     chat_bot = ChatBot()
     futures = []
     for i, docling_document in enumerate(extracted_docling_documents):
-        print(f"Processing document {i+1}/{len(extracted_docling_documents)}: {docling_document.name}")
+        print(
+            f"Processing document {i + 1}/{len(extracted_docling_documents)}: {docling_document.name}"
+        )
         process_document(docling_document, chat_bot, embedding_model)

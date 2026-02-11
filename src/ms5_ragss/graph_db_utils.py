@@ -11,49 +11,53 @@ The module is intended for small-to-medium in-memory graphs used
 for RAG-style retrieval workflows.
 """
 
-import numpy as np
-from sklearn.metrics.pairwise import cosine_similarity
-import pickle
-from langchain_community.embeddings import HuggingFaceEmbeddings
-import re
-from langchain.schema import HumanMessage
 import json
-import tqdm
-import time
 import os
+import pickle
+import re
+import time
+
+import numpy as np
+import tqdm
+from langchain.schema import HumanMessage
+from langchain_community.embeddings import HuggingFaceEmbeddings
 from sentence_transformers import CrossEncoder
+from sklearn.metrics.pairwise import cosine_similarity
 
+from ms5_ragss.bm25_reranker import Bm25ReRanker
 from ms5_ragss.chat import ChatBot
-from ms5_ragss.BM25_reranker import BM25
-
-
 
 CITATION_LIKE = [
-    r'^\[\d+\]\s',                # [1] Reference entry
-    r'^\d+\.\s+[A-Z][a-z]+',      # 1. Author Name
-    r'.+\(\d{4}\)\.?$',           # (2020).
-    r'https?:\/\/\S+',            # URLs
-    r'DOI:\s*\S+',                # DOI entries
-    r'([A-Z][a-z]+,\s*[A-Z]\.?)+(?:\s*(and|&)\s*[A-Z][a-z]+,\s*[A-Z]\.?)?', # Author list with initials: "Lastname, A.B., Lastname, C.D."
-    r'\b(19|20)\d{2}[.:]?\b', # Year forms: 1999., 2020: , 1987
-    r'\b\d{1,4},\s*\d{1,5}(-\d{1,5})?\b', # Journal volume + pages: "22, 1579-87"
-    r'[A-Z][a-z]+(?:\s+[A-Z][a-z]+){2,}', # Title-case sequences typical in references
-    r'\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,}\b', # Quaternary, Geoscience, Science Reviews, etc. (capitalized academic words)
+    r"^\[\d+\]\s",  # [1] Reference entry
+    r"^\d+\.\s+[A-Z][a-z]+",  # 1. Author Name
+    r".+\(\d{4}\)\.?$",  # (2020).
+    r"https?:\/\/\S+",  # URLs
+    r"DOI:\s*\S+",  # DOI entries
+    r"([A-Z][a-z]+,\s*[A-Z]\.?)+(?:\s*(and|&)\s*[A-Z][a-z]+,\s*[A-Z]\.?)?",  # Author list with initials: "Lastname, A.B., Lastname, C.D."
+    r"\b(19|20)\d{2}[.:]?\b",  # Year forms: 1999., 2020: , 1987
+    r"\b\d{1,4},\s*\d{1,5}(-\d{1,5})?\b",  # Journal volume + pages: "22, 1579-87"
+    r"[A-Z][a-z]+(?:\s+[A-Z][a-z]+){2,}",  # Title-case sequences typical in references
+    r"\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+){1,}\b",  # Quaternary, Geoscience, Science Reviews, etc. (capitalized academic words)
 ]
 
-BOILERPLATE = [
-    r'^page\s*\d+',
-    r'© \d{4}',
-    r'^(chapter|section)\s*\d+'
-]
+BOILERPLATE = [r"^page\s*\d+", r"© \d{4}", r"^(chapter|section)\s*\d+"]
 
 
 class GraphRetriever:
-    def __init__(self, G, embedding_model, relational_similarity_db, relational_similarity_db_json, min_chunk_length=50, min_chunk_words=5, cross_encoder_model_name="cross-encoder/ms-marco-MiniLM-L-6-v2"):
+    def __init__(
+        self,
+        graph,
+        embedding_model,
+        relational_similarity_db,
+        relational_similarity_db_json,
+        min_chunk_length=50,
+        min_chunk_words=5,
+        cross_encoder_model_name="cross-encoder/ms-marco-MiniLM-L-6-v2",
+    ):
         """Initialize a GraphRetriever.
 
         Args:
-            G: Graph-like object (e.g., networkx.Graph) containing nodes
+            graph: Graph-like object (e.g., networkx.Graph) containing nodes
                 with text chunks and vector nodes holding embeddings.
             embedding_model: Embedding model providing `embed_query`.
             relational_similarity_db (dict): Mapping of document pair
@@ -70,17 +74,22 @@ class GraphRetriever:
         initializes helper objects such as a chat bot and a cross
         encoder instance.
         """
-        self.G = G
+        self.graph = graph
         # Collect all nodes with embeddings
         self.min_chunk_length = min_chunk_length
         self.min_chunk_words = min_chunk_words
         self.chat_bot = ChatBot()
         self.embedded_nodes = {}
         # Pre-filter nodes by type first (much faster)
-        chunk_nodes = [(n, d) for n, d in G.nodes(data=True) 
-                       if relational_similarity_db_json.get(n, {}).get("name") == "text"]
+        chunk_nodes = [
+            (n, d)
+            for n, d in graph.nodes(data=True)
+            if relational_similarity_db_json.get(n, {}).get("name") == "text"
+        ]
 
-        seen_texts = set()  # Use set for O(1) duplicate checking instead of list iteration
+        seen_texts = (
+            set()
+        )  # Use set for O(1) duplicate checking instead of list iteration
 
         for n, d in tqdm.tqdm(chunk_nodes, desc="Collecting embedded nodes"):
             text = d.get("text", "")
@@ -88,21 +97,25 @@ class GraphRetriever:
             # Check duplicate with set (much faster than iterating embedded_nodes)
             if text in seen_texts or not self.filter_chunk(text):
                 continue
-            
+
             seen_texts.add(text)
             self.embedded_nodes[n] = d
 
             # Get embedding directly from graph without list comprehension
-            for neighbor in G.neighbors(n):
+            for neighbor in self.graph.neighbors(n):
                 if "Vector" in neighbor:
-                    self.embedded_nodes[n]["embedding"] = G.nodes[neighbor].get("embedding", [])
+                    self.embedded_nodes[n]["embedding"] = self.graph.nodes[neighbor].get(
+                        "embedding", []
+                    )
                     break  # Stop after first Vector node found
         self.embedded_node_ids = list(self.embedded_nodes.keys())
-        self.embedded_node_embeddings = np.array([d["embedding"] for d in self.embedded_nodes.values()])
+        self.embedded_node_embeddings = np.array(
+            [d["embedding"] for d in self.embedded_nodes.values()]
+        )
         self.embedding_model = embedding_model
         self.relational_similarity_db = relational_similarity_db
         self.cross_encoder = CrossEncoder(cross_encoder_model_name)
-    
+
     def default_rag_prompt(self):
         """Return the default RAG prompt used when constructing queries.
 
@@ -125,11 +138,11 @@ class GraphRetriever:
         embedding_model = self.embedding_model
         chat_bot = self.chat_bot
         cross_encoder = self.cross_encoder
-        
+
         self.embedding_model = None
         self.chat_bot = None
         self.cross_encoder = None
-        
+
         try:
             with open(path, "wb") as f:
                 pickle.dump(self, f)
@@ -138,7 +151,7 @@ class GraphRetriever:
             self.embedding_model = embedding_model
             self.chat_bot = chat_bot
             self.cross_encoder = cross_encoder
-    
+
     def invoke_and_ask_chat_bot(self, prompt):
         """Send a prompt to the chat bot and return the textual response.
 
@@ -150,8 +163,8 @@ class GraphRetriever:
         """
         response = self.chat_bot.chat([HumanMessage(content=prompt)])
         return response.content
-    
-    def retrieve_using_BM25(self, query, top_k=5):
+
+    def retrieve_using_bm25(self, query, top_k=5):
         """Retrieve top-k chunks using a simple BM25 re-ranker.
 
         This method builds a BM25 index over available chunk texts and
@@ -168,24 +181,26 @@ class GraphRetriever:
         node_names = list(self.embedded_nodes.keys())
         corpus = np.array([d["text"] for d in self.embedded_nodes.values()])
         # initialize BM25
-        bm25 = BM25(corpus=corpus)
+        bm25 = Bm25ReRanker(corpus=corpus)
         query_tokens = bm25.tokenize(query)
-        ranked_indices = bm25.rank(query_tokens) 
+        ranked_indices = bm25.rank(query_tokens)
         top_indices = [i[0] for i in ranked_indices[:top_k]]
 
         results = []
         for counteri, i in enumerate(top_indices):
             node_name = node_names[i]
             node_data = self.embedded_nodes[node_name]
-            results.append({
-                "node": node_name,
-                "similarity": float(ranked_indices[counteri][1]),
-                "embedding": node_data.get("embedding"),
-                "type": node_data.get("type"),
-                "text": node_data.get("text"),
-            })
+            results.append(
+                {
+                    "node": node_name,
+                    "similarity": float(ranked_indices[counteri][1]),
+                    "embedding": node_data.get("embedding"),
+                    "type": node_data.get("type"),
+                    "text": node_data.get("text"),
+                }
+            )
         return results
-    
+
     def rerank_using_cross_encoder(self, query, retrieved_chunks):
         """Re-rank retrieved chunks using a CrossEncoder.
 
@@ -208,7 +223,6 @@ class GraphRetriever:
         reranked_chunks = [chunk_score[0] for chunk_score in scored_chunks]
         return reranked_chunks
 
-
     def ask_chat_bot(self, query):
         """Assemble a prompt from retrieved context and ask the chat bot.
 
@@ -222,14 +236,16 @@ class GraphRetriever:
         Returns:
             str: Raw model text response.
         """
-        # retrieve the contecxt from retriever
-        context = self.hybrid_retriever(query, top_k=5, anchor_nodes=3, alpha=0.7, beta=0.3)
-        prompt = "/nothink" + self.default_rag_prompt() 
+        # retrieve the context from retriever
+        context = self.hybrid_retriever(
+            query, top_k=5, anchor_nodes=3, alpha=0.7, beta=0.3
+        )
+        prompt = "/nothink" + self.default_rag_prompt()
         prompt += f"\nQuestion: {query}\n\n"
         prompt += "Context:\n"
         for idx, ctx in enumerate(context):
-            prompt += f"Context {idx+1} (Score: {ctx['hybrid_score']:.4f}): {ctx['chunk']}\n"
-        
+            prompt += f"Context {idx + 1} (Score: {ctx['hybrid_score']:.4f}): {ctx['chunk']}\n"
+
         kwargs = {"temperature": 0.2, "max_tokens": 80000}
         response = self.chat_bot.llm._generate([HumanMessage(content=prompt)], **kwargs)
         return response.generations[0].text
@@ -243,7 +259,9 @@ class GraphRetriever:
         Returns:
             bool: True if a duplicate chunk text exists in `embedded_nodes`.
         """
-        is_duplicate = [d for d in self.embedded_nodes.values() if d.get("text") == chunck["text"]]
+        is_duplicate = [
+            d for d in self.embedded_nodes.values() if d.get("text") == chunck["text"]
+        ]
         if any(is_duplicate):
             return True
         return False
@@ -273,25 +291,25 @@ class GraphRetriever:
             bool: True if the chunk should be kept, False to discard.
         """
         text = chunk.strip()
-    
+
         # 1. Remove extremely short content
         if len(text.split()) < 5:
             return False
-    
+
         # 2. Remove reference-like lines
-        lines = text.split('\n')
-        ref_like_lines = sum(self.is_reference_line(l) for l in lines)
+        lines = text.split("\n")
+        ref_like_lines = sum(self.is_reference_line(line) for line in lines)
         if ref_like_lines / max(1, len(lines)) > 0.5:
             return False
-    
+
         # 3. Remove boilerplate
         if any(re.search(p, text.lower()) for p in BOILERPLATE):
             return False
-        
+
         # 4.  checks for labels/titles
         if self.looks_like_label(text):
             return False
-    
+
         return True
 
     def looks_like_label(self, chunk, min_words=10, uppercase_ratio=0.6):
@@ -320,12 +338,11 @@ class GraphRetriever:
             return True
 
         # Few alphabetic words → mostly numbers/abbreviations
-        num_alpha = sum(1 for w in words if re.search(r'[a-zA-Z]', w))
+        num_alpha = sum(1 for w in words if re.search(r"[a-zA-Z]", w))
         if num_alpha / len(words) < 0.5:
             return True
 
         return False
-
 
     def retrieve_from_text(self, query_text, top_k=5):
         """Retrieve top-k nearest chunks for a raw query string.
@@ -364,15 +381,17 @@ class GraphRetriever:
         for i in top_indices:
             node_name = node_names[i]
             node_data = self.embedded_nodes[node_name]
-            results.append({
-                "node": node_name,
-                "similarity": float(similarities[i]),
-                "embedding": node_data.get("embedding"),
-                "type": node_data.get("type"),
-                "text": node_data.get("text"),
-            })
+            results.append(
+                {
+                    "node": node_name,
+                    "similarity": float(similarities[i]),
+                    "embedding": node_data.get("embedding"),
+                    "type": node_data.get("type"),
+                    "text": node_data.get("text"),
+                }
+            )
         return results
-    
+
     def get_doc_from_vector_node(self, vector_node):
         """Return the document node and node data for a given vector node.
 
@@ -397,7 +416,9 @@ class GraphRetriever:
             node = self.G.nodes[doc_found]
         return doc_found, node
 
-    def hybrid_retriever(self, query_text, top_k=5, anchor_nodes=3, alpha=0.7, beta=0.3):
+    def hybrid_retriever(
+        self, query_text, top_k=5, anchor_nodes=3, alpha=0.7, beta=0.3
+    ):
         """Hybrid retriever combining semantic and relational scores.
 
         This method retrieves semantic neighbors, optionally computes
@@ -418,19 +439,23 @@ class GraphRetriever:
         """
         sematic_results = self.retrieve_from_text(query_text, top_k=top_k)
         # rerank using BM25
-        #sematic_results = self.retrieve_using_BM25(query_text, top_k=top_k)
-        #sematic_results = self.rerank_using_cross_encoder(query_text, sematic_results)
+        # sematic_results = self.retrieve_using_BM25(query_text, top_k=top_k)
+        # sematic_results = self.rerank_using_cross_encoder(query_text, sematic_results)
 
         # get the top anchor nodes based on semantic similarity
-        anchor_node_names = [res["node"] for res in sematic_results[:anchor_nodes + 1]]
+        anchor_node_names = [res["node"] for res in sematic_results[: anchor_nodes + 1]]
         # collect relational similarity scores from the database
         relational_scores = {}
         final_scores = {}
         for sematic_node in range(len(sematic_results)):
             # get Doc reference of node
-            doc_sematic_id, doc_sematic_find = self.get_doc_from_vector_node(sematic_results[sematic_node]["node"])
+            doc_sematic_id, doc_sematic_find = self.get_doc_from_vector_node(
+                sematic_results[sematic_node]["node"]
+            )
             for anchor_node in range(len(anchor_node_names)):
-                anchor_doc_id, anchor_doc = self.get_doc_from_vector_node(anchor_node_names[anchor_node])
+                anchor_doc_id, anchor_doc = self.get_doc_from_vector_node(
+                    anchor_node_names[anchor_node]
+                )
                 key_left = (doc_sematic_id, anchor_doc_id)
                 key_right = (anchor_doc_id, doc_sematic_id)
                 key = None
@@ -441,11 +466,16 @@ class GraphRetriever:
                 if key is not None and anchor_doc_id != doc_sematic_id:
                     relational_scores[key] = self.relational_similarity_db[key]
             max_relational_score = max(relational_scores.values(), default=0)
-            hybrid_score = alpha * float(sematic_results[sematic_node]["similarity"]) + beta * max_relational_score
+            hybrid_score = (
+                alpha * float(sematic_results[sematic_node]["similarity"])
+                + beta * max_relational_score
+            )
             final_scores[sematic_results[sematic_node]["node"]] = hybrid_score
 
         # Sort final scores and return top results
-        top_results = sorted(final_scores.items(), key=lambda x: x[1], reverse=True)[:top_k]
+        top_results = sorted(final_scores.items(), key=lambda x: x[1], reverse=True)[
+            :top_k
+        ]
         final_results_with_doc_chunk = []
         for res in top_results:
             node = res[0]
@@ -456,23 +486,31 @@ class GraphRetriever:
                 chunk = G.nodes[node].get("text", "")
             else:
                 chunk = None
-            final_results_with_doc_chunk.append({"node": node, "hybrid_score": hybrid_score, "doc_chunck": chunk_node, "chunk": chunk, "document": doc})
+            final_results_with_doc_chunk.append(
+                {
+                    "node": node,
+                    "hybrid_score": hybrid_score,
+                    "doc_chunck": chunk_node,
+                    "chunk": chunk,
+                    "document": doc,
+                }
+            )
 
         return final_results_with_doc_chunk
 
-def get_chuck_from_vector_node(G, vector_node):
+
+def get_chuck_from_vector_node(graph, vector_node):
     """Return the chunk neighbor for a given vector node.
 
     Args:
-        G: Graph-like object.
+        graph: Graph-like object.
         vector_node: Name of the vector node.
 
     Returns:
         The first neighboring chunk node name, or None if not found.
     """
-    chunk_neighbors = list(G.neighbors(vector_node))
+    chunk_neighbors = list(graph.neighbors(vector_node))
     return chunk_neighbors[0] if chunk_neighbors else None
-
 
 
 if __name__ == "__main__":
@@ -491,56 +529,65 @@ if __name__ == "__main__":
         relational_similarity_db_json = json.load(f)
     print(f"Embedded nodes JSON has {len(relational_similarity_db_json)} entries.")
 
-    embedding_model = HuggingFaceEmbeddings(model_name=r"P:\11211476-ragss\embedding_snaps\Qwen3-Embedding-8B")
+    embedding_model = HuggingFaceEmbeddings(
+        model_name=r"P:\11211476-ragss\embedding_snaps\Qwen3-Embedding-8B"
+    )
 
-    if 'graph_retriever_full_bm.pkl' in os.listdir(main_path):
+    if "graph_retriever_full_bm.pkl" in os.listdir(main_path):
         with open(f"{main_path}/graph_retriever_full_bm.pkl", "rb") as f:
             retriever = pickle.load(f)
     else:
-        retriever = GraphRetriever(G, embedding_model, relational_similarity_db, relational_similarity_db_json)
-        #retriever.save_model(f"{main_path}/graph_retriever_full_bm.pkl")
-    
+        retriever = GraphRetriever(
+            G, embedding_model, relational_similarity_db, relational_similarity_db_json
+        )
+        # retriever.save_model(f"{main_path}/graph_retriever_full_bm.pkl")
+
     # open benchmark questions
     with open("src/ms5_ragss/benchmark_questions.json", "r", encoding="utf-8") as f:
         benchmark_questions = json.load(f)
     all_results = []
-    
+
     for item in benchmark_questions:
         query = item["question"]
         print(f"Processing question: {query}")
-        
+
         top_k = 20
         alphas = [0.7]
-        
+
         question_results = {
             "question_id": item["id"],
             "question": query,
-            "test_cases": []
+            "test_cases": [],
         }
-        
+
         for alpha in alphas:
             beta = 1.0 - alpha
             # get retrieved chunks
-            context = retriever.hybrid_retriever(query, top_k=top_k, anchor_nodes=3, alpha=alpha, beta=beta)
+            context = retriever.hybrid_retriever(
+                query, top_k=top_k, anchor_nodes=3, alpha=alpha, beta=beta
+            )
             context_text = ""
             for idx, ctx in enumerate(context):
-                context_text += f"Context {idx+1} (Score: {ctx['hybrid_score']:.4f}): {ctx['chunk']}\n"
+                context_text += f"Context {idx + 1} (Score: {ctx['hybrid_score']:.4f}): {ctx['chunk']}\n"
             print(f"Running hybrid retriever with alpha={alpha}, beta={beta}")
             results = retriever.ask_chat_bot(query=query)
-            
+
             test_case = {
                 "alpha": alpha,
                 "beta": beta,
                 "results": results,
-                "context": context
+                "context": context,
             }
             question_results["test_cases"].append(test_case)
-        
+
         all_results.append(question_results)
-    
+
     # Save all results to a single JSON file
     import os
+
     os.makedirs("retrieval_results_le_bench", exist_ok=True)
-    
-    with open("retrieval_results_le_bench/question_response.json", "w", encoding="utf-8") as f:
+
+    with open(
+        "retrieval_results_le_bench/question_response.json", "w", encoding="utf-8"
+    ) as f:
         json.dump(all_results, f, indent=2, ensure_ascii=False)

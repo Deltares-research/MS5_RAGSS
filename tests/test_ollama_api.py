@@ -9,7 +9,6 @@ from ms5_ragss.APIs.ollama_api import OllamaAPI
 
 
 class TestOllamaAPI:
-
     # # skip if the test is run on github
     # pytest.mark.skip(reason="Skip test on GitHub Actions, you can run it locally.")
     # def test_locally_html_page_creation(self):

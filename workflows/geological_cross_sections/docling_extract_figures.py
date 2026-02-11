@@ -1,3 +1,29 @@
+"""
+Extract figures and metadata from Docling PKL exports for geological cross-sections.
+
+This module processes Docling-generated PKL files (Docling document objects), extracts
+figure-level metadata (captions, annotations, bounding boxes, page numbers, source PDF
+location and original PKL path), optionally crops and saves figure images from the
+original PDF using PyMuPDF, and aggregates the results to a JSON-serializable database.
+
+Key functions:
+
+find_pdf_in_dir(directory, pdf_name): locate the original PDF for a document.
+get_figures_from_document(data, global_figures, pkl_file, plot=False): extract figures for one Docling document.
+find_and_loop_over_pkl_files(directory_pickles): iterate PKL files and collect all figures.
+extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300): crop and save an image from a PDF page.
+
+Inputs:
+
+Docling PKL files containing Docling document objects with pictures, texts, and provenance.
+Original PDFs reachable under the configured P_DRIVE_PDFs root (update this constant as needed).
+
+Outputs:
+
+A nested dict mapping document names to figure metadata (saved as all_figures.json when run).
+Optional extracted PNG images when plot=True or extract_figure_from_bbox is called.
+"""
+
 import json
 import pathlib
 import pickle
@@ -9,7 +35,15 @@ from langchain_docling import DoclingLoader
 P_DRIVE_PDFs = "/p/11211476-ragss/database/literature_reports/Literature Hijma"
 
 
-def find_pdf_in_dir(directory, pdf_name):
+def find_pdf_path(directory, pdf_name):
+    """
+    Search for a PDF file in the specified directory matching the given name.
+    Args:
+        directory (str): The root directory to search within.
+        pdf_name (str): The base name of the PDF file to find (without .pdf extension).
+    Returns:
+        str or None: The full path to the found PDF file, or None if not found.
+    """
     # Implement logic to find a PDF file in the specified directory
     search = sorted(pathlib.Path(directory).rglob(f"{pdf_name}.pdf"))
     if search:
@@ -17,9 +51,21 @@ def find_pdf_in_dir(directory, pdf_name):
     return None
 
 
-def get_figures_from_document(data, global_figures, pkl_file, plot=False):
+def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
+    """
+    Extract figure metadata and optionally images from a Docling document object.
+
+    Args:
+        data: Docling document object loaded from a PKL file.
+        global_figures: dict to accumulate results across documents.
+        pkl_file: path to the original PKL file (for reference in metadata).
+        plot: if True, also extract and save figure images from the original PDF.
+
+    Returns:
+        Updated global_figures dict with entries for the current document.
+    """
     global_figures[data.name] = {}
-    document_location = str(find_pdf_in_dir(P_DRIVE_PDFs, data.name))
+    document_location = str(find_pdf_path(P_DRIVE_PDFs, data.name))
     for picture_item in data.pictures:
         if picture_item.captions == [] or picture_item.annotations == []:
             continue
@@ -40,16 +86,16 @@ def get_figures_from_document(data, global_figures, pkl_file, plot=False):
         global_figures[data.name][picture_item.self_ref]["annotation"] = (
             picture_item.annotations[0].text
         )
-        global_figures[data.name][picture_item.self_ref][
-            "picture"
-        ] = picture_item_as_dict
+        global_figures[data.name][picture_item.self_ref]["picture"] = (
+            picture_item_as_dict
+        )
         global_figures[data.name][picture_item.self_ref]["page_no"] = (
             picture_item.prov[0].page_no - 1
         )
         global_figures[data.name][picture_item.self_ref]["bbox"] = bbox_as_dict
-        global_figures[data.name][picture_item.self_ref][
-            "document_location"
-        ] = document_location
+        global_figures[data.name][picture_item.self_ref]["document_location"] = (
+            document_location
+        )
         global_figures[data.name][picture_item.self_ref]["pkl_file"] = str(pkl_file)
         if plot:
             extract_figure_from_bbox(
@@ -61,7 +107,14 @@ def get_figures_from_document(data, global_figures, pkl_file, plot=False):
     return global_figures
 
 
-def find_and_loop_over_pkl_files(directory_pickles):
+def collect_figures_from_docling_pickles(directory_pickles):
+    """
+    Iterate over Docling PKL files in a directory, extract figure metadata and optionally images.
+    Args:
+        directory_pickles (str): Path to the directory containing Docling PKL files.
+    Returns:
+        dict: A nested dictionary mapping document names to figure metadata.
+    """
     pkl_files = sorted(pathlib.Path(directory_pickles).glob("*.pkl"))
     global_figures = {}
     len_pkl_files = len(pkl_files)
@@ -73,7 +126,7 @@ def find_and_loop_over_pkl_files(directory_pickles):
             print(
                 f"Processing {counter}/{len_pkl_files}: {data.name} processing {len(data.pictures)} pictures"
             )
-            global_figures = get_figures_from_document(
+            global_figures = extract_figures_from_document(
                 data, global_figures, pkl_file, plot=False
             )
     return global_figures
@@ -120,7 +173,7 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
 
 if __name__ == "__main__":
     directory = r"picture_exports"
-    figures = find_and_loop_over_pkl_files(directory)
+    figures = collect_figures_from_docling_pickles(directory)
     # save the json
     with open("all_figures.json", "w") as f:
         json.dump(figures, f, indent=4)

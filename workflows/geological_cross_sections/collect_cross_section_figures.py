@@ -53,18 +53,18 @@ def indentify_cross_sections(data, llm, plot=True):
                 ):
                     answer_simple = True
                     # also ask the llm if it is a cross section
-                    # prompt = f"""Is the following figure caption or annotation describing a geological cross section? Answer with yes or no.
-                    # If the term geological cross section is in the annotation or
-                    # caption then probably this is a geological cross section.
-                    # However, seismic cross sections if not followed by geological
-                    # cross sections are not. Also cross sections of other types
-                    # are not. If it is a map of an area the answer should be no!
-                    # Caption: {fig_info.get("caption", "")}
-                    # Annotation: {fig_info.get("annotation", "")}"""
-                    # response = ask_the_llm(llm, prompt)
+                    prompt = f"""Is the following figure caption or annotation describing a geological cross section? Answer with yes or no.
+                    If the term geological cross section is in the annotation or
+                    caption then probably this is a geological cross section.
+                    However, seismic cross sections if not followed by geological
+                    cross sections are not. Also cross sections of other types
+                    are not. If it is a map of an area the answer should be no!
+                    Caption: {fig_info.get("caption", "")}
+                    Annotation: {fig_info.get("annotation", "")}"""
+                    response = ask_the_llm(llm, prompt)
                     answer_llm = True
-                    # if response.lower() == "yes":
-                    #    answer_llm = True
+                    if response.lower() == "yes":
+                        answer_llm = True
                     if answer_simple and answer_llm:
                         if doc_name not in cross_section_figures:
                             cross_section_figures[doc_name] = {}
@@ -73,7 +73,7 @@ def indentify_cross_sections(data, llm, plot=True):
                             # To pathlib
                             document_location = fig_info["document_location"]
                             # from linux to windows path
-                            # document_location = document_location.replace("/p/", "P:/").replace("\\", "/")
+                            document_location = document_location.replace("/p/", "P:/").replace("\\", "/")
                             # output_cross_sections folder make if not exists
                             pathlib.Path("output_cross_sections_finer").mkdir(
                                 parents=True, exist_ok=True
@@ -101,6 +101,6 @@ if __name__ == "__main__":
     llm = DeltaresOllamaLLM(
         base_url="https://chat-api.directory.intra", model_name="qwen3:latest"
     )
-    global_figures = indentify_cross_sections(data, llm)
+    global_figures = indentify_cross_sections(data, llm, plot=False)
     with open("cross_section_figures_finer.json", "w") as f:
         json.dumps(global_figures)

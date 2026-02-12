@@ -24,7 +24,7 @@ from langchain_community.embeddings import HuggingFaceEmbeddings
 from sentence_transformers import CrossEncoder
 from sklearn.metrics.pairwise import cosine_similarity
 
-from ms5_ragss.bm25_reranker import Bm25ReRanker
+from ms5_ragss.bm25_reranker_class import Bm25ReRanker
 from ms5_ragss.chat import ChatBot
 
 CITATION_LIKE = [

@@ -6,7 +6,6 @@ from ms5_ragss.APIs.deltares_index_connection import DeltaresIndexConnection
 
 
 class TestDeltaresIndexConnection:
-
     def test_init(self):
         with open("api_key.txt", "r") as f:
             api_key = f.read().strip()

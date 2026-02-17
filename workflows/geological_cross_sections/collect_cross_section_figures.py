@@ -2,20 +2,17 @@
 
 import json
 import pathlib
+from requests.packages.urllib3.exceptions import InsecureRequestWarning
 
 import requests
 from langchain.schema import (
     HumanMessage,
     SystemMessage,
 )
-from requests.packages.urllib3.exceptions import InsecureRequestWarning
-
-from ms5_ragss.data_processing.images import extract_figure_from_bbox
 
 # 2017_SPLASHCOS_BOOK
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
-
-requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
+from ms5_ragss.data_processing.images import extract_figure_from_bbox
 
 
 def ask_the_llm(llm, question):

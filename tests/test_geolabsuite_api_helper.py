@@ -1,11 +1,12 @@
-import pytest
 import os
 from unittest.mock import patch
+
+import pytest
+
 from ms5_ragss.APIs.geolabsuite_api_helper import GeolabSuiteApi
 
 
 class TestGeolabSuiteApiWithoutMock:
-
     @pytest.mark.skipif(
         "GITHUB_ACTIONS" in os.environ,
         reason="Skip test on GitHub Actions, you can run it locally.",

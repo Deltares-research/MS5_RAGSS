@@ -30,10 +30,18 @@ dependencies = [
     "azure-core",
     "azure-search-documents",
     "matplotlib", 
-    "pillow", 
-    "pymupdf",
-	"faiss-cpu"
-, "geodatareader @ git+https://github.com/PlatypusBytes/GeoDataReader", "d-geolib-plus @ git+https://github.com/Deltares/GEOLib-Plus"]
+    "pillow",
+	"faiss-cpu",
+	"transformers>=4.20.0",
+	"scikit-learn>=1.0.0",
+	"geodatareader @ git+https://github.com/PlatypusBytes/GeoDataReader",
+	"d-geolib-plus @ git+https://github.com/Deltares/GEOLib-Plus", 
+    "clip", 
+    "docling-core", 
+    "docling[vlm]", 
+    "ipython", 
+    "pymupdf", 
+    "langchain-docling" , "pymilvus[milvus-lite]>=2.6.2,<3", "chromadb>=1.1.0,<2"]
 
 [project.urls]
 Homepage = "https://github.com/Deltares-research/MS5_RAGSS"
@@ -70,14 +78,19 @@ langchain-community = "*"
 langchain-huggingface = "*"
 bs4 = "*"
 sentence-transformers = "*"
+transformers = "*"
+scikit-learn = "*"
 streamlit = "*"
 pydantic = ">=2.11.7,<3"
-
+datasets = ">=2.14.0,<2.15.0"
 
 [tool.pixi.pypi-dependencies]
 ms5_ragss = { path = ".", editable = true }
 geost = "*"
 langchain-ollama = "*"
+torch = "*"
+torchvision = "*"
+torchaudio = "*"
 
 [tool.pixi.tasks]
 test = "python -m pytest --verbose --cov=src --cov-report xml --cov-report term"

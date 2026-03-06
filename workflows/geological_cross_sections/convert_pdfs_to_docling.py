@@ -12,10 +12,11 @@ Functions:
 - `convert_all_pdfs_in_directory(directory)` -> discover and convert PDFs recursively
 
 """
-
+import json
 import pathlib
 import pickle
 from pathlib import Path
+import requests
 
 from docling.datamodel.base_models import InputFormat
 from docling.datamodel.pipeline_options import (
@@ -27,6 +28,7 @@ from docling.document_converter import (
     DocumentConverter,
     PdfFormatOption,
 )
+from docling.exceptions import ConversionError
 
 
 def configure_docling_pipeline():
@@ -57,29 +59,66 @@ def convert_pdf_to_docling(pdf, converter):
     import time
 
     start = time.time()
-    doc = converter.convert(pdf).document
+    try:
+        doc = converter.convert(pdf).document
+    except ConversionError as e:
+        print(f"Error converting {pdf}: {e}")
+        return None
     end = time.time()
     print(f"Conversion took {end - start} seconds.")
     return doc
 
 
-def save_docling_document(doc):
-    out_dir = pathlib.Path("picture_exports")
+def save_docling_document(doc, out_dir=Path("converted_docs")):
     out_dir.mkdir(parents=True, exist_ok=True)
     with open(out_dir / f"{doc.id}.pkl", "wb") as f:
         pickle.dump(doc, f)
 
 
-def convert_all_pdfs_in_directory(directory):
+def convert_all_pdfs_in_directory(directory, output_dir):
+    error_log = []
     pdf_files = list(Path(directory).rglob("*.pdf"))
     for pdf in pdf_files:
+        # check if the pdf has already been converted by looking for a corresponding PKL file
+        expected_pkl = output_dir / f"{pdf.stem}.pkl"
+        if expected_pkl.exists():
+            print(f"Already converted {pdf}, skipping.")
+            continue
         print(f"Found PDF: {pdf}")
         converter = configure_docling_pipeline()
         doc = convert_pdf_to_docling(pdf, converter)
-        save_docling_document(doc)
+        if doc is not None:
+            save_docling_document(doc, out_dir=output_dir)
+        else:
+            print(f"Failed to convert {pdf}.")
+            error_log.append(pdf)
+    return error_log
+
+def download_and_save_pdfs(title_list, url, path_to_save):
+    for title in title_list:
+        # get the pdf from the url
+        gen_url = f"{url}/{title}"
+        response = requests.get(gen_url, verify=False)
+        # save to path_to_save with the same name as title
+        with open(f"{path_to_save}/{title}", "wb") as f:
+            f.write(response.content)
 
 
 if __name__ == "__main__":
-    convert_all_pdfs_in_directory(
-        "/p/11211476-ragss/database/literature_reports/Literature Hijma"
+    p_drive = r"P:\11211476-ragss"
+    path_generic = p_drive + r"\docs_from_kennisbank"
+    out_dir = Path(p_drive + r"\docs_from_kennisbank\converted_docs")
+    json_file = Path(path_generic) / "geo_bgs_page0_titles.json"
+    with open(json_file, "r") as f:
+        title_list = json.load(f)
+    title_list_only = title_list["unique_titles"]
+    download_and_save_pdfs(
+        title_list= title_list_only,
+        url="https://kb.avi.directory.intra/",
+        path_to_save=path_generic
     )
+    error_log = convert_all_pdfs_in_directory(path_generic, output_dir=out_dir)
+    if error_log:
+        print("The following PDFs failed to convert:")
+        for pdf in error_log:
+            print(pdf)

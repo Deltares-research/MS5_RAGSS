@@ -31,6 +31,8 @@ import pickle
 import fitz  # PyMuPDF
 import matplotlib.pyplot as plt
 from langchain_docling import DoclingLoader
+from typing import Iterable
+from pathlib import Path
 
 P_DRIVE_PDFs = "/p/11211476-ragss/database/literature_reports/Literature Hijma"
 
@@ -170,10 +172,14 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
 
     return out_path
 
+def write_ndjson(objects, path) -> None:
+	path = pathlib.Path(path)
+	path.parent.mkdir(parents=True, exist_ok=True)
+	with path.open("w", encoding="utf8") as fh:
+		for key in objects.keys():
+			fh.write(json.dumps({key: objects[key]}, ensure_ascii=False) + "\n")
 
 if __name__ == "__main__":
-    directory = r"picture_exports"
+    directory = r"/p/11211476-ragss/docling_exports_v2"
     figures = collect_figures_from_docling_pickles(directory)
-    # save the json
-    with open("all_figures.json", "w") as f:
-        json.dump(figures, f, indent=4)
+    write_ndjson(figures, pathlib.Path("all_figures.ndjson"))

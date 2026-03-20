@@ -12,6 +12,7 @@ Functions:
 - `convert_all_pdfs_in_directory(directory)` -> discover and convert PDFs recursively
 
 """
+
 import json
 import pathlib
 import pickle
@@ -37,6 +38,29 @@ def configure_docling_pipeline():
     pipeline_options.picture_description_options = (
         smolvlm_picture_description  # <-- the model choice
     )
+    #TODO: DISCUSS THIS WITH ELENI
+    # Alternative prompt (kept for discussion): structured JSON output for richer downstream filtering.
+    # pipeline_options.picture_description_options.prompt = (
+    #     "You are an expert geoscience figure analyst. Analyze the image and return ONLY valid JSON with no markdown. "
+    #     "Do not guess unreadable text; use null when uncertain. Distinguish geological subsurface cross-sections from "
+    #     "engineering sections, maps, charts, tables, and photos. Keep extracted text in the original language. "
+    #     "Return this schema exactly: "
+    #     "{"
+    #     '"image_type":"geological_cross_section|geotechnical_cross_section|engineering_section|map|chart_plot|table|photo|flowchart|mixed|other",'
+    #     '"is_cross_section_like":true,'
+    #     '"is_geological_subsurface_focus":true,'
+    #     '"primary_language":"nl|en|mixed|unknown",'
+    #     '"title_or_caption_visible":"string or null",'
+    #     '"ocr_key_text":["string"],'
+    #     '"axis_info":{"has_axes":true,"x_axis_label":"string or null","y_axis_label":"string or null","x_units":"string or null","y_units":"string or null","depth_or_elevation_present":true,"distance_scale_present":true},'
+    #     '"geology_signals":{"stratigraphic_layers_visible":true,"lithology_terms_present":["string"],"formation_or_unit_names_present":["string"],"boreholes_or_cpt_markers_present":true,"groundwater_or_hydrology_markers_present":true,"faults_or_structural_features_present":true,"legend_present":true},'
+    #     '"engineering_signals":{"dike_levee_structure_present":true,"wall_sheetpile_foundation_present":true,"construction_detail_style_present":true,"as_built_or_design_drawing_markers":true},'
+    #     '"map_signals":{"north_arrow_present":true,"coordinate_grid_present":true,"plan_view_map_style_present":true},'
+    #     '"section_orientation":"west-east|south-north|profile_chainage|unknown",'
+    #     '"figure_purpose_guess":"short string",'
+    #     '"cross_section_classification":{"label":"geological_cross_section|not_geological_cross_section|uncertain","confidence":0.0,"reasons_for":["string"],"reasons_against":["string"]}'
+    #     "}."
+    # )
     pipeline_options.picture_description_options.prompt = (
         "Describe the content of this image in detail. Include any text that is present in the image. "
         "If it is a geological cross-section, say that it is a geological cross-section."
@@ -94,6 +118,7 @@ def convert_all_pdfs_in_directory(directory, output_dir):
             error_log.append(pdf)
     return error_log
 
+
 def download_and_save_pdfs(title_list, url, path_to_save):
     for title in title_list:
         # get the pdf from the url
@@ -113,9 +138,9 @@ if __name__ == "__main__":
         title_list = json.load(f)
     title_list_only = title_list["unique_titles"]
     download_and_save_pdfs(
-        title_list= title_list_only,
+        title_list=title_list_only,
         url="https://kb.avi.directory.intra/",
-        path_to_save=path_generic
+        path_to_save=path_generic,
     )
     error_log = convert_all_pdfs_in_directory(path_generic, output_dir=out_dir)
     if error_log:

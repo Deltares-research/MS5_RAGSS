@@ -4,6 +4,7 @@ import json
 import pathlib
 import requests
 from requests.packages.urllib3.exceptions import InsecureRequestWarning
+
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
 
@@ -28,7 +29,9 @@ def ask_the_llm(llm, question):
     return response.generations[0].text.split("</think>")[-1].strip()
 
 
-def indentify_cross_sections(data, llm, plot=True):
+def indentify_cross_sections(
+    data, llm, plot=True, crop_output_dir="output_cross_sections_test_2"
+):
     cross_section_figures = {}
     for doc_name, figures in data.items():
         print(
@@ -41,21 +44,19 @@ def indentify_cross_sections(data, llm, plot=True):
             search_terms = ["cross section", "cross-section", "crosssection"]
             search_terms_dutch = ["doorsnede", "doorsneden"]
             search_terms.extend(search_terms_dutch)
-            must_be_term = "geological"
             not_wanted_terms = ["map", "maps", "satellite"]
             not_wanted_terms_dutch = ["kaart", "kaarten"]
             not_wanted_terms.extend(not_wanted_terms_dutch)
             caption = caption.lower()
             annotation = annotation.lower()
-            is_annotation_geological_cross_section = 'no' not in annotation.lower() 
-            geo_term = (must_be_term in caption) or (must_be_term in annotation)
-            #if (
+            is_annotation_geological_cross_section = "no" not in annotation.lower()
+            # if (
             #    any(term in caption for term in search_terms)
             #    or any(term in annotation for term in search_terms)
-            #) and geo_term:
-                #if not any(term in caption for term in not_wanted_terms) and not any(
-                #    term in annotation for term in not_wanted_terms
-                #):
+            # ) and geo_term:
+            # if not any(term in caption for term in not_wanted_terms) and not any(
+            #    term in annotation for term in not_wanted_terms
+            # ):
             if True:
                 if True:
                     answer_simple = True
@@ -95,8 +96,8 @@ def indentify_cross_sections(data, llm, plot=True):
                             document_location = document_location.replace(
                                 "/p/", "P:/"
                             ).replace("\\", "/")
-                            # output_cross_sections folder make if not exists
-                            pathlib.Path("output_cross_sections_test_2").mkdir(
+                            # Keep extracted crops grouped by run directory.
+                            pathlib.Path(crop_output_dir).mkdir(
                                 parents=True, exist_ok=True
                             )
                             try:
@@ -104,7 +105,7 @@ def indentify_cross_sections(data, llm, plot=True):
                                     document_location,
                                     fig_info["page_no"],
                                     fig_info["bbox"],
-                                    f"output_cross_sections_test_2/extracted_{doc_name}_{fig_id}.png",
+                                    f"{crop_output_dir}/extracted_{doc_name}_{fig_id}.png",
                                 )
                             except Exception:
                                 print("File not found")
@@ -116,10 +117,16 @@ def indentify_cross_sections(data, llm, plot=True):
 
 if __name__ == "__main__":
     # get the geological_cross_section_figures.json
-    with open("P:\\11211476-ragss\\docling_exports_v2\\figures\\all_figures.ndjson", "r", encoding="utf-8") as f:
+    with open(
+        "P:\\11211476-ragss\\docling_exports_v2\\figures\\all_figures.ndjson",
+        "r",
+        encoding="utf-8",
+    ) as f:
         data = [json.loads(line) for line in f]
     # to a dict with key the document name and value the figures
-    data = {item_key: item_value for item in data for item_key, item_value in item.items()}
+    data = {
+        item_key: item_value for item in data for item_key, item_value in item.items()
+    }
     # initialize the llm
     llm = DeltaresOllamaLLM(
         base_url="https://chat-api.directory.intra", model_name="qwen3:latest"

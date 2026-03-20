@@ -20,7 +20,11 @@ from docling_core.transforms.chunker.tokenizer.base import BaseTokenizer
 from docling_core.transforms.chunker.tokenizer.huggingface import (
     HuggingFaceTokenizer,
 )
-from langchain.schema import HumanMessage
+
+try:
+    from langchain_core.messages import HumanMessage
+except ImportError:
+    from langchain.schema import HumanMessage
 from langchain_huggingface import HuggingFaceEmbeddings
 from transformers import AutoTokenizer
 

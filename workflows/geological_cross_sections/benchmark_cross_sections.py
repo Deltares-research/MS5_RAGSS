@@ -1,6 +1,7 @@
-import pandas as pd
-from pathlib import Path
 import json
+from pathlib import Path
+
+import pandas as pd
 
 lookup_directories = [
     r"P:\11211476-ragss\docling_exports_v2",
@@ -39,6 +40,7 @@ if __name__ == "__main__":
             "count": count,
             "path_lib_doc": path_lib_doc
         }
+        row = df[df["doc"] == doc].iloc[0]
         # get the json data for the doc
         cross_sections_extracted = None
         for doc_from_dict in json_dfs:

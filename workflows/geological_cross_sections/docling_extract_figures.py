@@ -69,10 +69,24 @@ def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
     global_figures[data.name] = {}
     document_location = str(find_pdf_path(P_DRIVE_PDFs, data.name))
     for picture_item in data.pictures:
-        if picture_item.captions == [] or picture_item.annotations == []:
+        if not picture_item.prov:
             continue
+        # Resolve caption text (may be absent for figures without a caption)
+        if picture_item.captions:
+            indx_text_caption = int(picture_item.captions[0].cref.split("/")[-1])
+            caption_text = data.texts[indx_text_caption].orig
+        else:
+            caption_text = ""
+        # Resolve VLM/annotation description: new format uses meta.description.text,
+        # old format uses annotations[0].text
+        description_text = ""
+        try:
+            description_text = picture_item.meta.description.text or ""
+        except AttributeError:
+            pass
+        if not description_text and picture_item.annotations:
+            description_text = picture_item.annotations[0].text or ""
         global_figures[data.name][picture_item.self_ref] = {}
-        indx_text_caption = int(picture_item.captions[0].cref.split("/")[-1])
         bbox_as_dict = json.loads(
             json.dumps(
                 picture_item.prov[0].bbox,
@@ -82,22 +96,20 @@ def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
         picture_item_as_dict = json.loads(
             json.dumps(picture_item, default=lambda o: getattr(o, "__dict__", str(o)))
         )
-        global_figures[data.name][picture_item.self_ref]["caption"] = data.texts[
-            indx_text_caption
-        ].orig
-        global_figures[data.name][picture_item.self_ref]["annotation"] = (
-            picture_item.annotations[0].text
-        )
-        global_figures[data.name][picture_item.self_ref]["picture"] = (
-            picture_item_as_dict
-        )
+        global_figures[data.name][picture_item.self_ref]["caption"] = caption_text
+        global_figures[data.name][picture_item.self_ref][
+            "annotation"
+        ] = description_text
+        global_figures[data.name][picture_item.self_ref][
+            "picture"
+        ] = picture_item_as_dict
         global_figures[data.name][picture_item.self_ref]["page_no"] = (
             picture_item.prov[0].page_no - 1
         )
         global_figures[data.name][picture_item.self_ref]["bbox"] = bbox_as_dict
-        global_figures[data.name][picture_item.self_ref]["document_location"] = (
-            document_location
-        )
+        global_figures[data.name][picture_item.self_ref][
+            "document_location"
+        ] = document_location
         global_figures[data.name][picture_item.self_ref]["pkl_file"] = str(pkl_file)
         if plot:
             extract_figure_from_bbox(
@@ -172,14 +184,21 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
 
     return out_path
 
+
 def write_ndjson(objects, path) -> None:
-	path = pathlib.Path(path)
-	path.parent.mkdir(parents=True, exist_ok=True)
-	with path.open("w", encoding="utf8") as fh:
-		for key in objects.keys():
-			fh.write(json.dumps({key: objects[key]}, ensure_ascii=False) + "\n")
+    path = pathlib.Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf8") as fh:
+        for key in objects.keys():
+            fh.write(json.dumps({key: objects[key]}, ensure_ascii=False) + "\n")
+
 
 if __name__ == "__main__":
-    directory = r"/p/11211476-ragss/docling_exports_v2"
+    directory = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
     figures = collect_figures_from_docling_pickles(directory)
-    write_ndjson(figures, pathlib.Path("all_figures.ndjson"))
+    write_ndjson(
+        figures,
+        pathlib.Path(
+            r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figures\all_figures.ndjson"
+        ),
+    )

@@ -164,7 +164,7 @@ def indentify_cross_sections(data, llm, plot=True, dino_bundle=None, dino_thresh
 if __name__ == "__main__":
     # get the geological_cross_section_figures.json
     with open(
-        r"P:\11212711-ragsms5\benchmark_cross_sections_docs\converted_docs_new_vllm_prompt\benchmark_new_vvlm_prompt_figures.ndjson",
+        r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figures\all_figures.ndjson",
         "r",
         encoding="utf-8",
     ) as f:

@@ -9,11 +9,19 @@ from requests.packages.urllib3.exceptions import InsecureRequestWarning
 from ms5_ragss.data_processing.images import extract_figure_from_bbox
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
 
-from dino_geo_inference import (
-    is_geological_cross_section_dino,
-    load_dino_geo_classifier,
-    resolve_document_location,
-)
+try:
+    from dino_geo_inference import (
+        is_geological_cross_section_dino,
+        load_dino_geo_classifier,
+        resolve_document_location,
+    )
+
+    _DINO_AVAILABLE = True
+except ImportError:
+    _DINO_AVAILABLE = False
+
+from dllmforge.langchain_api import LangchainAPI
+
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
@@ -28,13 +36,14 @@ except ImportError:
 
 def ask_the_llm(llm, question):
     messages = [
-        SystemMessage(
-            content="/no_think You are a helpful assistant that helps to identify geological cross section figures in documents."
-        ),
-        HumanMessage(content=question),
+        {
+            "role": "system",
+            "content": "/no_think You are a helpful assistant that helps to identify geological cross section figures in documents.",
+        },
+        {"role": "user", "content": question},
     ]
-    response = llm._generate(messages)
-    return response.generations[0].text.split("</think>")[-1].strip()
+    response = llm.chat_completion(messages)
+    return response["response"]
 
 
 def parse_llm_json_response(raw_response):
@@ -55,7 +64,9 @@ def parse_llm_json_response(raw_response):
     raise ValueError(f"Could not parse JSON from LLM response: {raw_response}")
 
 
-def indentify_cross_sections(data, llm, plot=True, dino_bundle=None, dino_threshold=0.55):
+def indentify_cross_sections(
+    data, llm, plot=True, dino_bundle=None, dino_threshold=0.55
+):
     cross_section_figures = {}
     for doc_name, figures in data.items():
         print(
@@ -85,7 +96,7 @@ def indentify_cross_sections(data, llm, plot=True, dino_bundle=None, dino_thresh
 
             answer_llm = True
             if answer_llm:
-                prompt =  f"""
+                prompt = f"""
                 Task:
                 Determine whether the provided figure caption or annotation describes a geological cross section that includes geological layers.
                 Output:
@@ -170,27 +181,39 @@ if __name__ == "__main__":
     ) as f:
         data = [json.loads(line) for line in f]
     # to a dict with key the document name and value the figures
-    data = {item_key: item_value for item in data for item_key, item_value in item.items()}
+    data = {
+        item_key: item_value for item in data for item_key, item_value in item.items()
+    }
     # initialize the llm
-    llm = DeltaresOllamaLLM(
-        base_url="https://chat-api.directory.intra", model_name="qwen3:latest"
-    )
+    llm = LangchainAPI(model_provider="azure-openai")
 
     dino_bundle = None
-    try:
-        dino_bundle = load_dino_geo_classifier(r"P:\11212711-ragsms5\dino_classifier\trained_dino_classifier\best_dino_geo.pth")
-        print("Loaded DINO geological classifier from best_dino_geo.pth")
-    except Exception as exc:
-        print(f"Could not load DINO classifier, continuing without it: {exc}")
+    if _DINO_AVAILABLE:
+        try:
+            dino_bundle = load_dino_geo_classifier(
+                r"P:\11212711-ragsms5\dino_classifier\trained_dino_classifier\best_dino_geo.pth"
+            )
+            print("Loaded DINO geological classifier from best_dino_geo.pth")
+        except Exception as exc:
+            print(f"Could not load DINO classifier, continuing without it: {exc}")
+    else:
+        print("dino_geo_inference not available, running LLM-only.")
+
+    OUTPUT_NDJSON = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figures\cross_section_figures_finer.ndjson"
 
     global_figures = indentify_cross_sections(
         data,
         llm,
-        plot=True,
+        plot=False,
         dino_bundle=dino_bundle,
         dino_threshold=0.7,
     )
     # write jsonl file with one json per line
-    with open("cross_section_figures_finer.ndjson", "w", encoding="utf-8") as f:
+    output_path = pathlib.Path(OUTPUT_NDJSON)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, "w", encoding="utf-8") as f:
         for key in global_figures.keys():
             f.write(json.dumps({key: global_figures[key]}, ensure_ascii=False) + "\n")
+    print(
+        f"Wrote {sum(len(v) for v in global_figures.values())} cross-sections to {OUTPUT_NDJSON}"
+    )

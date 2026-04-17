@@ -46,11 +46,28 @@ def find_pdf_path(directory, pdf_name):
     Returns:
         str or None: The full path to the found PDF file, or None if not found.
     """
-    # Implement logic to find a PDF file in the specified directory
     search = sorted(pathlib.Path(directory).rglob(f"{pdf_name}.pdf"))
     if search:
         return search[0]
     return None
+
+
+def _find_pdf_with_fallback(
+    primary_dir: str, pdf_name: str, pkl_file: pathlib.Path
+) -> str:
+    """
+    Find the PDF for a document, falling back to the PKL file's own directory tree
+    when the primary P-drive root does not contain it (e.g. test subsets).
+    Returns the path as a string, or the empty string if not found.
+    """
+    path = find_pdf_path(primary_dir, pdf_name)
+    if path is not None:
+        return str(path)
+    # Fallback: search upward from the PKL directory
+    path = find_pdf_path(str(pkl_file.parent), pdf_name)
+    if path is not None:
+        return str(path)
+    return ""
 
 
 def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
@@ -67,7 +84,9 @@ def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
         Updated global_figures dict with entries for the current document.
     """
     global_figures[data.name] = {}
-    document_location = str(find_pdf_path(P_DRIVE_PDFs, data.name))
+    document_location = _find_pdf_with_fallback(
+        P_DRIVE_PDFs, data.name, pathlib.Path(pkl_file)
+    )
     for picture_item in data.pictures:
         if not picture_item.prov:
             continue
@@ -93,17 +112,14 @@ def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
                 default=lambda o: getattr(o, "__dict__", str(o)),
             )
         )
-        picture_item_as_dict = json.loads(
-            json.dumps(picture_item, default=lambda o: getattr(o, "__dict__", str(o)))
-        )
         global_figures[data.name][picture_item.self_ref]["caption"] = caption_text
         global_figures[data.name][picture_item.self_ref][
             "annotation"
         ] = description_text
-        global_figures[data.name][picture_item.self_ref][
-            "picture"
-        ] = picture_item_as_dict
-        global_figures[data.name][picture_item.self_ref]["page_no"] = (
+        # page_no_0based: 0-indexed page number (Docling prov is 1-based, subtract 1).
+        # All downstream scripts (reannotate_figures_vlm, collect_cross_section_figures,
+        # geolocate_cross_sections) must use this field directly with fitz.open(pdf)[page_no_0based].
+        global_figures[data.name][picture_item.self_ref]["page_no_0based"] = (
             picture_item.prov[0].page_no - 1
         )
         global_figures[data.name][picture_item.self_ref]["bbox"] = bbox_as_dict
@@ -114,7 +130,7 @@ def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
         if plot:
             extract_figure_from_bbox(
                 global_figures[data.name][picture_item.self_ref]["document_location"],
-                global_figures[data.name][picture_item.self_ref]["page_no"],
+                global_figures[data.name][picture_item.self_ref]["page_no_0based"],
                 global_figures[data.name][picture_item.self_ref]["bbox"],
                 f"extracted_{data.name}_{picture_item.self_ref}.png",
             )

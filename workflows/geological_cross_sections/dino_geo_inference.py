@@ -47,7 +47,9 @@ def get_inference_transform(image_size=224):
     )
 
 
-def load_dino_geo_classifier(checkpoint_path="best_dino_geo.pth", model_name="dinov2_vitb14"):
+def load_dino_geo_classifier(
+    checkpoint_path="best_dino_geo.pth", model_name="dinov2_vitb14"
+):
     """Load DINO geological-figure classifier checkpoint for inference."""
     checkpoint = torch.load(checkpoint_path, map_location="cpu")
 
@@ -105,7 +107,7 @@ def is_geological_cross_section_dino(fig_info, dino_bundle, threshold=0.55):
 
         extract_figure_from_bbox(
             document_location,
-            fig_info["page_no"],
+            fig_info["page_no_0based"],
             fig_info["bbox"],
             tmp_path,
         )

@@ -92,7 +92,7 @@ def find_positive_figures_for_row(figures_for_doc, fig_num, label, page):
     matched = set()
     for fig_id, fig_info in figures_for_doc.items():
         caption = (fig_info.get("caption") or "").lower()
-        page_no = fig_info.get("page_no")
+        page_no = fig_info.get("page_no_0based")
         page_matches = page_no is not None and int(page_no) + 1 == page
         if page_matches and lookup_text in caption:
             matched.add(fig_id)
@@ -270,7 +270,7 @@ def main():
                 {
                     "doc": doc_name,
                     "fig_id": fig_id,
-                    "page_no": fig_info.get("page_no"),
+                    "page_no": fig_info.get("page_no_0based"),
                     "caption": fig_info.get("caption", ""),
                     "annotation": fig_info.get("annotation", ""),
                 }

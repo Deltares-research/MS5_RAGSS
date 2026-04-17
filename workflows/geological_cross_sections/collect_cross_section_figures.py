@@ -156,7 +156,7 @@ def indentify_cross_sections(
                     try:
                         extract_figure_from_bbox(
                             document_location,
-                            fig_info["page_no"],
+                            fig_info["page_no_0based"],
                             fig_info["bbox"],
                             f"output_cross_sections_test_benchmark_vllm/extracted_{doc_name}_{fig_id}.png",
                         )

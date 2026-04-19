@@ -105,9 +105,10 @@ def is_geological_cross_section_dino(fig_info, dino_bundle, threshold=0.55):
         with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp_file:
             tmp_path = tmp_file.name
 
+        page_no = fig_info.get("page_no_0based", fig_info.get("page_no", 0))
         extract_figure_from_bbox(
             document_location,
-            fig_info["page_no_0based"],
+            page_no,
             fig_info["bbox"],
             tmp_path,
         )

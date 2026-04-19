@@ -4,13 +4,14 @@ Geolocate geological cross-section figures using layered document context.
 For each accepted cross-section figure (from cross_section_figures.ndjson), this
 script collects evidence from the source PKL document in expanding layers:
 
-  Layer 1 — Immediate: caption, VLM annotation, text that cites the figure,
-             paragraphs directly before/after the figure on the same page.
-  Layer 2 — Near-page: all remaining text + tables on the same page,
-             captions of other figures on the same page (esp. location maps).
-  Layer 3 — Document sections: introduction, summary, abstract,
-             sections with headings containing location keywords.
-  Layer 4 — Fallback: full remaining document text, document filename/title.
+  Layer 1 — Figure caption (purest signal, directly describes the figure).
+  Layer 2 — Text anywhere in the document that explicitly cites this figure by number.
+  Layer 3 — Location/introduction sections: sections whose headings match location
+             keywords (studiegebied, inleiding, locatie, etc.). Typically at the
+             start of the report and the most reliable place-name/coordinate source.
+  Layer 4 — Same-page context: all text on the figure's page + VLM annotation
+             (annotation is unreliable; used as low-trust spatial context).
+  Layer 5 — Last resort: document filename/title + all remaining document text.
 
 The LLM receives all collected evidence in one prompt and is asked to return
 a structured JSON location record with reasoning. All raw evidence and the full
@@ -34,13 +35,13 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 # ---------------------------------------------------------------------------
 # Paths — update as needed
 # ---------------------------------------------------------------------------
-INPUT_NDJSON = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figures\cross_section_figures_finer.ndjson"
+INPUT_NDJSON = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figures\cross_section_figures_granite_or_gate.ndjson"
 PKL_DIR = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
-OUTPUT_NDJSON = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figures\geolocated_cross_sections.ndjson"
+OUTPUT_NDJSON = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figures\geolocated_cross_sections_granite.ndjson"
 
 # LLM config
 # Set to True to process only the first figure (for prompt testing)
-TEST_MODE = True
+TEST_MODE = False
 
 LLM_PROVIDER = "ollama"  # "azure" | "ollama"
 LLM_BASE_URL = "https://chat-api.directory.intra"
@@ -52,14 +53,21 @@ LOCATION_SECTION_KEYWORDS = [
     "introduction",
     "summary",
     "abstract",
+    "background",
     "context",
+    "setting",
     "location",
     "region",
     "area",
     "study area",
+    "project area",
+    "investigation area",
+    "site",
     "map",
     "coordinate",
     "coords",
+    "geographic",
+    "geographical",
     "city",
     "canal",
     "province",
@@ -72,6 +80,7 @@ LOCATION_SECTION_KEYWORDS = [
     "municipality",
     "waterboard",
     "town",
+    "village",
     # Dutch
     "inleiding",
     "samenvatting",
@@ -102,30 +111,6 @@ LOCATION_SECTION_KEYWORDS = [
     "waterschap",
     "dorp",
     "kern",
-]
-
-LOCATION_FIGURE_KEYWORDS = [
-    # English
-    "location",
-    "study area",
-    "map",
-    "overview",
-    "region",
-    "area",
-    "north",
-    "south",
-    # Dutch
-    "locatie",
-    "ligging",
-    "situatie",
-    "studiegebied",
-    "onderzoeksgebied",
-    "kaart",
-    "overzicht",
-    "overzichtskaart",
-    "situatiekaart",
-    "noord",
-    "zuid",
 ]
 
 # ---------------------------------------------------------------------------
@@ -169,7 +154,7 @@ def collect_evidence(doc, fig_id: str) -> dict:
         fig_id: self_ref of the target figure, e.g. '#/pictures/5'.
 
     Returns:
-        dict with keys layer_1_*, layer_2_*, layer_3_*, layer_4_*.
+        dict with keys layer_1_*, layer_2_*, layer_3_*, layer_4_*, layer_5_*.
     """
     # Find the target picture item
     target_picture = None
@@ -182,12 +167,13 @@ def collect_evidence(doc, fig_id: str) -> dict:
     if target_picture and target_picture.prov:
         figure_page = target_picture.prov[0].page_no  # 1-based
 
-    # --- Layer 1: caption + annotation ---
+    # --- Layer 1: figure caption ---
     caption_text = ""
     if target_picture and target_picture.captions:
         idx = int(target_picture.captions[0].cref.split("/")[-1])
         caption_text = doc.texts[idx].orig
 
+    # --- Layer 4: VLM annotation (low-trust, goes with same-page context) ---
     annotation_text = ""
     if target_picture:
         try:
@@ -197,8 +183,7 @@ def collect_evidence(doc, fig_id: str) -> dict:
         if not annotation_text and target_picture.annotations:
             annotation_text = target_picture.annotations[0].text or ""
 
-    # --- Collect all text items with their page and position info ---
-    # Build a list of (page_no, orig_text, label, self_ref) for all text items
+    # --- Collect all text items with their page and label info ---
     text_items = []
     for t in doc.texts:
         page = t.prov[0].page_no if t.prov else None
@@ -211,73 +196,44 @@ def collect_evidence(doc, fig_id: str) -> dict:
             }
         )
 
-    same_page_texts = [t for t in text_items if t["page"] == figure_page]
-    other_texts = [t for t in text_items if t["page"] != figure_page]
-
-    # Layer 1: texts that explicitly cite the figure
+    # --- Layer 2: texts anywhere in the document that explicitly cite this figure ---
     citing_texts = [
-        t["text"] for t in same_page_texts if _text_cites_figure(t["text"], fig_id)
-    ]
-    # Also check other pages for citations
-    citing_texts += [
-        t["text"] for t in other_texts if _text_cites_figure(t["text"], fig_id)
+        t["text"] for t in text_items if _text_cites_figure(t["text"], fig_id)
     ]
 
-    # Layer 1: paragraphs on the same page (non-heading body text), limited to nearest
-    same_page_body = [
-        t["text"]
-        for t in same_page_texts
-        if "heading" not in t["label"].lower() and t["text"] not in citing_texts
-    ]
-
-    # Layer 2: all same-page text (including headings)
-    same_page_all = [t["text"] for t in same_page_texts]
-
-    # Layer 2: captions of other figures on the same page that look like location maps
-    location_figure_captions = []
-    for pic in doc.pictures:
-        if pic.self_ref == fig_id:
-            continue
-        page = pic.prov[0].page_no if pic.prov else None
-        if page != figure_page:
-            continue
-        if pic.captions:
-            idx = int(pic.captions[0].cref.split("/")[-1])
-            cap = doc.texts[idx].orig
-            if _figure_caption_suggests_location_map(cap):
-                location_figure_captions.append(cap)
-
-    # Layer 3: sections with location-relevant headings
+    # --- Layer 3: sections with location-relevant headings (any page) ---
     location_section_texts = []
     capture = False
     for t in text_items:
         if "heading" in t["label"].lower():
             capture = _section_heading_matches_location(t["text"])
-        if capture and t["page"] != figure_page:
+        if capture and t["text"] not in citing_texts:
             location_section_texts.append(t["text"])
 
-    # Layer 4: filename + full remaining text (deduplicated)
-    already_collected = set(
-        citing_texts
-        + same_page_body
-        + same_page_all
-        + location_figure_captions
-        + location_section_texts
-    )
+    # --- Layer 4: all text on the figure's page (deduplicated against layers 2 & 3) ---
+    already_in_higher_layers = set(citing_texts + location_section_texts)
+    same_page_texts = [
+        t["text"]
+        for t in text_items
+        if t["page"] == figure_page and t["text"] not in already_in_higher_layers
+    ]
+
+    # --- Layer 5: filename + all remaining document text ---
+    already_collected = already_in_higher_layers | set(same_page_texts) | {caption_text}
     remaining_texts = [
-        t["text"] for t in other_texts if t["text"] not in already_collected
+        t["text"]
+        for t in text_items
+        if t["page"] != figure_page and t["text"] not in already_collected
     ]
 
     return {
         "layer_1_caption": caption_text,
-        "layer_1_annotation": annotation_text,
-        "layer_1_citing_texts": citing_texts,
-        "layer_1_same_page_body": same_page_body,
-        "layer_2_same_page_all": same_page_all,
-        "layer_2_location_figure_captions": location_figure_captions,
+        "layer_2_citing_texts": citing_texts,
         "layer_3_location_section_texts": location_section_texts,
-        "layer_4_filename": doc.name,
-        "layer_4_remaining_texts": remaining_texts[:50],  # cap to avoid huge prompts
+        "layer_4_same_page_texts": same_page_texts,
+        "layer_4_annotation": annotation_text,
+        "layer_5_filename": doc.name,
+        "layer_5_remaining_texts": remaining_texts[:50],  # cap to avoid huge prompts
     }
 
 
@@ -323,36 +279,24 @@ def build_evidence_prompt(evidence: dict) -> str:
 
     if evidence["layer_1_caption"]:
         sections.append(f"[LAYER 1 - Figure caption]\n{evidence['layer_1_caption']}")
-    if evidence["layer_1_annotation"]:
-        sections.append(
-            f"[LAYER 1 - VLM description]\n{evidence['layer_1_annotation']}"
-        )
-    if evidence["layer_1_citing_texts"]:
-        joined = "\n".join(evidence["layer_1_citing_texts"])
-        sections.append(f"[LAYER 1 - Text citing this figure]\n{joined}")
-    if evidence["layer_1_same_page_body"]:
-        joined = "\n".join(evidence["layer_1_same_page_body"][:10])
-        sections.append(f"[LAYER 1 - Same-page paragraphs]\n{joined}")
-    if evidence["layer_2_same_page_all"]:
-        extra = [
-            t
-            for t in evidence["layer_2_same_page_all"]
-            if t not in evidence["layer_1_same_page_body"]
-        ]
-        if extra:
-            joined = "\n".join(extra[:10])
-            sections.append(f"[LAYER 2 - Additional same-page text]\n{joined}")
-    if evidence["layer_2_location_figure_captions"]:
-        joined = "\n".join(evidence["layer_2_location_figure_captions"])
-        sections.append(f"[LAYER 2 - Location map captions on same page]\n{joined}")
+    if evidence["layer_2_citing_texts"]:
+        joined = "\n".join(evidence["layer_2_citing_texts"])
+        sections.append(f"[LAYER 2 - Text citing this figure]\n{joined}")
     if evidence["layer_3_location_section_texts"]:
         joined = "\n".join(evidence["layer_3_location_section_texts"][:20])
         sections.append(f"[LAYER 3 - Location/introduction section text]\n{joined}")
-    if evidence["layer_4_remaining_texts"]:
-        joined = "\n".join(evidence["layer_4_remaining_texts"][:20])
-        sections.append(f"[LAYER 4 - Additional document text]\n{joined}")
+    if evidence["layer_4_same_page_texts"]:
+        joined = "\n".join(evidence["layer_4_same_page_texts"][:15])
+        sections.append(f"[LAYER 4 - Same-page text]\n{joined}")
+    if evidence["layer_4_annotation"]:
+        sections.append(
+            f"[LAYER 4 - VLM image description (low trust, may hallucinate)]\n{evidence['layer_4_annotation']}"
+        )
+    if evidence["layer_5_remaining_texts"]:
+        joined = "\n".join(evidence["layer_5_remaining_texts"][:20])
+        sections.append(f"[LAYER 5 - Additional document text]\n{joined}")
 
-    sections.append(f"[LAYER 4 - Document filename]\n{evidence['layer_4_filename']}")
+    sections.append(f"[LAYER 5 - Document filename]\n{evidence['layer_5_filename']}")
 
     return "\n\n".join(sections)
 
@@ -455,17 +399,13 @@ def geolocate_figures(
                     "location": location,
                     "evidence": {
                         "layer_1_caption": evidence["layer_1_caption"],
-                        "layer_1_annotation": evidence["layer_1_annotation"],
-                        "layer_1_citing_texts": evidence["layer_1_citing_texts"],
-                        "layer_1_same_page_body": evidence["layer_1_same_page_body"],
-                        "layer_2_same_page_all": evidence["layer_2_same_page_all"],
-                        "layer_2_location_figure_captions": evidence[
-                            "layer_2_location_figure_captions"
-                        ],
+                        "layer_2_citing_texts": evidence["layer_2_citing_texts"],
                         "layer_3_location_section_texts": evidence[
                             "layer_3_location_section_texts"
                         ],
-                        "layer_4_filename": evidence["layer_4_filename"],
+                        "layer_4_same_page_texts": evidence["layer_4_same_page_texts"],
+                        "layer_4_annotation": evidence["layer_4_annotation"],
+                        "layer_5_filename": evidence["layer_5_filename"],
                     },
                     "llm_raw_response": raw_response,
                     "source_fig_info": fig_info,

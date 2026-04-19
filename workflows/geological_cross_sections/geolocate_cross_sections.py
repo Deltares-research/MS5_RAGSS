@@ -45,7 +45,7 @@ TEST_MODE = False
 
 LLM_PROVIDER = "ollama"  # "azure" | "ollama"
 LLM_BASE_URL = "https://chat-api.directory.intra"
-LLM_MODEL = "qwen3:latest"
+LLM_MODEL = "llama3.3:latest"
 
 # Keywords for Layer 3 section detection (Dutch + English)
 LOCATION_SECTION_KEYWORDS = [
@@ -266,7 +266,7 @@ def _load_system_prompt() -> str:
     if _PROMPT_FILE.exists():
         content = _PROMPT_FILE.read_text(encoding="utf-8")
         print(f"Loaded system prompt from {_PROMPT_FILE.name}")
-        return "/no_think\n" + content
+        return content
     print(f"Warning: prompt file not found at {_PROMPT_FILE}, using fallback.")
     return _SYSTEM_PROMPT_FALLBACK
 
@@ -308,7 +308,10 @@ def ask_llm_for_location(llm, evidence: dict) -> tuple[dict | None, str]:
     prompt_text = build_evidence_prompt(evidence)
     messages_dict = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": f"Evidence from document:\n\n{prompt_text}"},
+        {
+            "role": "user",
+            "content": "Evidence from document:\n\n" + prompt_text,
+        },
     ]
     if LLM_PROVIDER == "azure":
         response = llm.chat_completion(messages_dict)
@@ -318,7 +321,7 @@ def ask_llm_for_location(llm, evidence: dict) -> tuple[dict | None, str]:
 
         lc_messages = [
             SystemMessage(content=SYSTEM_PROMPT),
-            HumanMessage(content=f"Evidence from document:\n\n{prompt_text}"),
+            HumanMessage(content="Evidence from document:\n\n" + prompt_text),
         ]
         response = llm._generate(lc_messages)
         full_raw = response.generations[0].message.content

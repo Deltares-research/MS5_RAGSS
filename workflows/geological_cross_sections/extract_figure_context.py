@@ -62,9 +62,14 @@ OUTPUT_NDJSON = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figur
 TEST_MODE = True
 TEST_LIMIT = 1  # number of figures to process in TEST_MODE
 
-LLM_PROVIDER = "ollama"  # "azure" | "ollama"
+# Set LLM_PROVIDER to one of:
+#   "azure"   — Azure OpenAI (GPT-4o) via dllmforge
+#   "ollama"  — Deltares Ollama with LLM_MODEL (default: llama3.3:latest)
+#   "qwen3.5" — Deltares Ollama with qwen3.5:latest (faster, smaller model)
+LLM_PROVIDER = "qwen3.5"  # "azure" | "ollama" | "qwen3.5"
 LLM_BASE_URL = "https://chat-api.directory.intra"
-LLM_MODEL = "llama3.3:latest"
+LLM_MODEL = "llama3.3:latest"          # used when LLM_PROVIDER = "ollama"
+LLM_MODEL_QWEN35 = "qwen3.5:latest"   # used when LLM_PROVIDER = "qwen3.5"
 
 # ---------------------------------------------------------------------------
 # Pydantic output schemas
@@ -528,7 +533,7 @@ def _call_llm(llm, system_prompt: str, user_content: str) -> str:
             ]
         )
         return response["response"]
-    else:
+    else:  # ollama or qwen3.5 — both use DeltaresOllamaLLM
         from langchain.schema import HumanMessage, SystemMessage
 
         response = llm._generate(
@@ -689,7 +694,10 @@ if __name__ == "__main__":
     if LLM_PROVIDER == "azure":
         llm = LangchainAPI(model_provider="azure-openai")
         print("Using Azure OpenAI (GPT-4o)")
-    else:
+    elif LLM_PROVIDER == "qwen3.5":
+        llm = DeltaresOllamaLLM(base_url=LLM_BASE_URL, model_name=LLM_MODEL_QWEN35)
+        print(f"Using Deltares Ollama ({LLM_MODEL_QWEN35})")
+    else:  # "ollama"
         llm = DeltaresOllamaLLM(base_url=LLM_BASE_URL, model_name=LLM_MODEL)
         print(f"Using Deltares Ollama ({LLM_MODEL})")
 

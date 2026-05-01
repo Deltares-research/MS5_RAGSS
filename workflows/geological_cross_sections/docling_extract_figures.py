@@ -26,13 +26,7 @@ Optional extracted PNG images when plot=True or extract_figure_from_bbox is call
 
 import json
 import pathlib
-import pickle
-
 import fitz  # PyMuPDF
-import matplotlib.pyplot as plt
-from langchain_docling import DoclingLoader
-from typing import Iterable
-from pathlib import Path
 
 P_DRIVE_PDFs = "/p/11211476-ragss/database/literature_reports/Literature Hijma"
 
@@ -137,31 +131,6 @@ def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
     return global_figures
 
 
-def collect_figures_from_docling_pickles(directory_pickles):
-    """
-    Iterate over Docling PKL files in a directory, extract figure metadata and optionally images.
-    Args:
-        directory_pickles (str): Path to the directory containing Docling PKL files.
-    Returns:
-        dict: A nested dictionary mapping document names to figure metadata.
-    """
-    pkl_files = sorted(pathlib.Path(directory_pickles).glob("*.pkl"))
-    global_figures = {}
-    len_pkl_files = len(pkl_files)
-    counter = 0
-    for pkl_file in pkl_files:
-        with open(pkl_file, "rb") as f:
-            data = pickle.load(f)
-            counter += 1
-            print(
-                f"Processing {counter}/{len_pkl_files}: {data.name} processing {len(data.pictures)} pictures"
-            )
-            global_figures = extract_figures_from_document(
-                data, global_figures, pkl_file, plot=False
-            )
-    return global_figures
-
-
 def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
     """
     Extract a figure from PDF using Docling-style bbox.
@@ -200,21 +169,3 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
 
     return out_path
 
-
-def write_ndjson(objects, path) -> None:
-    path = pathlib.Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf8") as fh:
-        for key in objects.keys():
-            fh.write(json.dumps({key: objects[key]}, ensure_ascii=False) + "\n")
-
-
-if __name__ == "__main__":
-    directory = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
-    figures = collect_figures_from_docling_pickles(directory)
-    write_ndjson(
-        figures,
-        pathlib.Path(
-            r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figures\all_figures.ndjson"
-        ),
-    )

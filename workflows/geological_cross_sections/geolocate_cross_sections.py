@@ -25,10 +25,12 @@ import json
 import pathlib
 import pickle
 import re
+from typing import Literal, Optional
 
 import urllib3
 from dllmforge.langchain_api import LangchainAPI
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
+from pydantic import BaseModel, ValidationError
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -41,77 +43,57 @@ OUTPUT_NDJSON = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figur
 
 # LLM config
 # Set to True to process only the first figure (for prompt testing)
-TEST_MODE = False
+TEST_MODE = True
+TEST_LIMIT = 3  # number of figures to process in TEST_MODE
 
 LLM_PROVIDER = "ollama"  # "azure" | "ollama"
 LLM_BASE_URL = "https://chat-api.directory.intra"
 LLM_MODEL = "llama3.3:latest"
 
-# Keywords for Layer 3 section detection (Dutch + English)
-LOCATION_SECTION_KEYWORDS = [
-    # English
-    "introduction",
-    "summary",
-    "abstract",
-    "background",
-    "context",
-    "setting",
-    "location",
-    "region",
-    "area",
-    "study area",
-    "project area",
-    "investigation area",
-    "site",
-    "map",
-    "coordinate",
-    "coords",
-    "geographic",
-    "geographical",
-    "city",
-    "canal",
-    "province",
-    "north",
-    "south",
-    "east",
-    "west",
-    "highway",
-    "road",
-    "municipality",
-    "waterboard",
-    "town",
-    "village",
-    # Dutch
-    "inleiding",
-    "samenvatting",
-    "achtergrond",
-    "locatie",
-    "ligging",
-    "situatie",
-    "gebied",
-    "studiegebied",
-    "onderzoeksgebied",
-    "projectgebied",
-    "regio",
-    "kaart",
-    "coördinaat",
-    "coordinaat",
-    "coördineren",
-    "coord",
-    "stad",
-    "kanaal",
-    "provincie",
-    "noord",
-    "zuid",
-    "oost",
-    "west",
-    "rijksweg",
-    "weg",
-    "gemeente",
-    "waterschap",
-    "dorp",
-    "kern",
-]
+# Keywords used to identify Layer 3 (location/introduction) section headings.
+# Loaded from an external file so they can be tuned without touching Python code.
+_LAYER3_KEYWORDS_FILE = (
+    pathlib.Path(__file__).parent / "prompts" / "layer3_section_heading_keywords.txt"
+)
+
+
+def _load_layer3_section_heading_keywords() -> list[str]:
+    """Load Layer 3 section-heading keywords from the prompts directory.
+
+    The file contains one keyword per line (case-insensitive, multi-word phrases
+    supported). Lines starting with ``#`` are treated as comments and skipped.
+    If the file is not found, an empty list is returned and Layer 3 will be empty.
+    """
+    if not _LAYER3_KEYWORDS_FILE.exists():
+        print(f"Warning: keyword file not found at {_LAYER3_KEYWORDS_FILE}. Layer 3 will be empty.")
+        return []
+    keywords = []
+    for line in _LAYER3_KEYWORDS_FILE.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#"):
+            keywords.append(stripped.lower())
+    return keywords
+
+
+LAYER3_SECTION_HEADING_KEYWORDS = _load_layer3_section_heading_keywords()
+
+# ---------------------------------------------------------------------------
+# Output schema
+# ---------------------------------------------------------------------------
+
+
+class GeoLocationResult(BaseModel):
+    """Validated output schema for a single geolocation LLM result."""
+
+    best_point: Optional[list[float]] = None
+    line: Optional[list[list[float]]] = None
+    place_name: Optional[str] = None
+    epsg: Optional[int] = None
+    status: Literal["exact", "approximate", "text_only", "unknown"] = "unknown"
+    confidence: float = 0.0
+    layer_used: int = 5
+    reasoning: str = ""
+
 
 # ---------------------------------------------------------------------------
 # Document context extraction
@@ -135,9 +117,14 @@ def _text_cites_figure(text: str, fig_ref: str) -> bool:
     return any(re.search(p, text_lower) for p in patterns)
 
 
-def _section_heading_matches_location(text: str) -> bool:
+def _section_heading_matches_layer3(text: str) -> bool:
+    """Return True if a section heading contains any Layer 3 location keyword.
+
+    These keywords identify introduction/location sections whose full text is
+    collected as high-priority spatial evidence (Layer 3) for the LLM.
+    """
     text_lower = text.lower()
-    return any(kw in text_lower for kw in LOCATION_SECTION_KEYWORDS)
+    return any(kw in text_lower for kw in LAYER3_SECTION_HEADING_KEYWORDS)
 
 
 def _figure_caption_suggests_location_map(caption: str) -> bool:
@@ -206,7 +193,7 @@ def collect_evidence(doc, fig_id: str) -> dict:
     capture = False
     for t in text_items:
         if "heading" in t["label"].lower():
-            capture = _section_heading_matches_location(t["text"])
+            capture = _section_heading_matches_layer3(t["text"])
         if capture and t["text"] not in citing_texts:
             location_section_texts.append(t["text"])
 
@@ -241,9 +228,7 @@ def collect_evidence(doc, fig_id: str) -> dict:
 # LLM prompting
 # ---------------------------------------------------------------------------
 
-# Path to the external prompt file — edit this file to tune the LLM without
-# touching Python code. Falls back to the hardcoded string if not found.
-_PROMPT_FILE = pathlib.Path(__file__).parent / "prompts" / "geolocate_system_prompt.md"
+_PROMPT_DIR = pathlib.Path(__file__).parent / "prompts"
 
 _SYSTEM_PROMPT_FALLBACK = """/no_think
 You are a geospatial analyst. Your task is to determine the geographic location of a geological cross-section figure extracted from a technical report.
@@ -263,11 +248,29 @@ Return ONLY a valid JSON object with this exact schema:
 
 
 def _load_system_prompt() -> str:
-    if _PROMPT_FILE.exists():
-        content = _PROMPT_FILE.read_text(encoding="utf-8")
-        print(f"Loaded system prompt from {_PROMPT_FILE.name}")
+    """Load the highest-versioned prompt file (geolocate_system_prompt_vN.md).
+
+    To create a new prompt version, add a file named
+    ``geolocate_system_prompt_v2.md`` (or ``_v3.md``, etc.) in the ``prompts/``
+    directory — this function will automatically pick the highest version.
+    The original unversioned file is kept for reference but is NOT loaded.
+    """
+    versioned = list(_PROMPT_DIR.glob("geolocate_system_prompt_v*.md"))
+    if versioned:
+        def _version_num(p: pathlib.Path) -> int:
+            m = re.search(r"_v(\d+)\.md$", p.name)
+            return int(m.group(1)) if m else 0
+        chosen = max(versioned, key=_version_num)
+        content = chosen.read_text(encoding="utf-8")
+        print(f"Loaded system prompt from {chosen.name}")
         return content
-    print(f"Warning: prompt file not found at {_PROMPT_FILE}, using fallback.")
+    # Fallback: unversioned file
+    unversioned = _PROMPT_DIR / "geolocate_system_prompt.md"
+    if unversioned.exists():
+        content = unversioned.read_text(encoding="utf-8")
+        print(f"Loaded system prompt from {unversioned.name} (no versioned file found)")
+        return content
+    print(f"Warning: no prompt file found in {_PROMPT_DIR}, using fallback.")
     return _SYSTEM_PROMPT_FALLBACK
 
 
@@ -301,9 +304,15 @@ def build_evidence_prompt(evidence: dict) -> str:
     return "\n\n".join(sections)
 
 
-def ask_llm_for_location(llm, evidence: dict) -> tuple[dict | None, str]:
+def ask_llm_for_location(llm, evidence: dict) -> tuple[dict | None, str, str | None]:
     """
-    Ask the LLM to geolocate one figure. Returns (parsed_result, raw_response).
+    Ask the LLM to geolocate one figure.
+
+    Returns:
+        (parsed_result, raw_response, parse_error)
+        ``parsed_result`` is a dict conforming to ``GeoLocationResult`` on success,
+        or ``None`` if the response could not be parsed/validated.
+        ``parse_error`` contains the validation error message when parsing fails.
     """
     prompt_text = build_evidence_prompt(evidence)
     messages_dict = [
@@ -328,26 +337,32 @@ def ask_llm_for_location(llm, evidence: dict) -> tuple[dict | None, str]:
     # Strip thinking tags only for JSON parsing (relevant for Ollama/qwen models)
     after_think = full_raw.split("</think>")[-1].strip()
 
-    # Parse JSON from response
+    # Parse and validate the JSON response against the Pydantic schema
     parsed = None
+    parse_error = None
+    cleaned = (
+        after_think.strip()
+        .strip("`")
+        .replace("```json", "")
+        .replace("```", "")
+        .strip()
+    )
     try:
-        cleaned = (
-            after_think.strip()
-            .strip("`")
-            .replace("```json", "")
-            .replace("```", "")
-            .strip()
-        )
-        parsed = json.loads(cleaned)
-    except json.JSONDecodeError:
+        result = GeoLocationResult.model_validate_json(cleaned)
+        parsed = result.model_dump()
+    except (ValidationError, ValueError):
+        # Fallback: extract JSON object with regex, then re-validate
         match = re.search(r"\{[\s\S]*\}", after_think)
         if match:
             try:
-                parsed = json.loads(match.group(0))
-            except json.JSONDecodeError:
-                pass
+                result = GeoLocationResult.model_validate_json(match.group(0))
+                parsed = result.model_dump()
+            except (ValidationError, ValueError) as exc:
+                parse_error = str(exc)
+        else:
+            parse_error = "No JSON object found in LLM response"
 
-    return parsed, full_raw
+    return parsed, full_raw, parse_error
 
 
 # ---------------------------------------------------------------------------
@@ -394,12 +409,15 @@ def geolocate_figures(
                 print(f"[{counter}/{total}] {doc_name} / {fig_id}")
 
                 evidence = collect_evidence(doc, fig_id)
-                location, raw_response = ask_llm_for_location(llm, evidence)
+                location, raw_response, parse_error = ask_llm_for_location(llm, evidence)
+                if parse_error:
+                    print(f"  Warning: parse/validation error for {fig_id}: {parse_error}")
 
                 record = {
                     "doc": doc_name,
                     "fig_id": fig_id,
                     "location": location,
+                    "parse_error": parse_error,
                     "evidence": {
                         "layer_1_caption": evidence["layer_1_caption"],
                         "layer_2_citing_texts": evidence["layer_2_citing_texts"],
@@ -428,5 +446,5 @@ if __name__ == "__main__":
         llm = DeltaresOllamaLLM(base_url=LLM_BASE_URL, model_name=LLM_MODEL)
         print(f"Using Deltares Ollama ({LLM_MODEL})")
     geolocate_figures(
-        INPUT_NDJSON, PKL_DIR, OUTPUT_NDJSON, llm, limit=1 if TEST_MODE else None
+        INPUT_NDJSON, PKL_DIR, OUTPUT_NDJSON, llm, limit=TEST_LIMIT if TEST_MODE else None
     )

@@ -1,7 +1,7 @@
 """
 extract_figure_context.py
 
-For each accepted cross-section figure, collect text and table evidence in six
+For each accepted cross-section figure, collect text and table evidence in five
 layers and make two focused LLM calls per figure:
 
   1. Geolocation        → GeoLocationResult  (where is this cross-section?)
@@ -13,18 +13,16 @@ Layer structure
   L2 — Paragraphs anywhere in the document that explicitly cite this figure
          by number or name (e.g. "zie Figuur 3.2", "see Figure 3").
   L3 — ±5 paragraphs immediately surrounding the figure in document reading
-         order (proximity context).
-  L4 — Full chapter containing the figure: all text and tables from the
-         nearest heading above the figure to the next heading at the same
-         or higher level.
-  L5 — Keyword-filtered sections (two separate buckets):
-         L5-location  — introduction / study-area / location sections
+         order. Uses bbox vertical position to locate the true insertion point
+         of the figure in the text flow (not just the first item on the page).
+  L4 — Keyword-filtered sections (two separate buckets):
+         L4-location  — introduction / study-area / location sections
                         (keywords from layer3_section_heading_keywords.txt)
-         L5-data      — results / annex / appendix sections, including
+         L4-data      — results / annex / appendix sections, including
                         generic "Bijlage A / Appendix 1" headings
                         (keywords from layer4_data_section_keywords.txt)
        Both buckets include tables from their pages.
-  L6 — Document filename / title only (last resort).
+  L5 — Document filename / title only (last resort).
 
 Two LLM calls are made per figure — one for each task — using the same
 collected evidence. This keeps each prompt focused and avoids the model
@@ -97,7 +95,7 @@ class GeoLocationResult(BaseModel):
     epsg: Optional[int] = None
     status: Literal["exact", "approximate", "text_only", "unknown"] = "unknown"
     confidence: float = 0.0
-    layer_used: int = 6
+    layer_used: int = 5
     reasoning: str = ""
 
 
@@ -290,71 +288,60 @@ def _collect_tables_for_pages(doc, pages: set[int]) -> list[str]:
     return result
 
 
-def _collect_chapter(
-    text_items: list[dict], figure_page: int | None
-) -> tuple[list[str], set[int]]:
-    """Return all text in the chapter that contains the figure.
-
-    Scans backward from the figure's page to find the nearest heading (the
-    chapter start), records its level, then scans forward to find the next
-    heading at the same or higher level (the chapter end). Returns the texts
-    between those two boundaries and the set of pages they span.
-    """
-    if not text_items or figure_page is None:
-        return [], set()
-
-    fig_item_idx = next(
-        (i for i, t in enumerate(text_items) if t["page"] == figure_page), None
-    )
-    if fig_item_idx is None:
-        return [], set()
-
-    # Walk backward to find the nearest heading (chapter start)
-    chapter_start_idx = 0
-    chapter_level = 1
-    for i in range(fig_item_idx, -1, -1):
-        if "heading" in text_items[i]["label"].lower():
-            chapter_start_idx = i
-            chapter_level = _heading_level(text_items[i]["text"])
-            break
-
-    # Walk forward to find the next heading at same or higher level (chapter end)
-    chapter_end_idx = len(text_items)
-    for i in range(fig_item_idx + 1, len(text_items)):
-        if "heading" in text_items[i]["label"].lower():
-            if _heading_level(text_items[i]["text"]) <= chapter_level:
-                chapter_end_idx = i
-                break
-
-    chapter_slice = text_items[chapter_start_idx:chapter_end_idx]
-    texts = [t["text"] for t in chapter_slice]
-    pages = {t["page"] for t in chapter_slice if t["page"] is not None}
-    return texts, pages
-
-
 def _collect_proximity(
-    text_items: list[dict], figure_page: int | None, n_before: int = 5, n_after: int = 5
+    text_items: list[dict],
+    figure_page: int | None,
+    figure_top: float | None,
+    n_before: int = 5,
+    n_after: int = 5,
 ) -> tuple[list[str], set[int]]:
-    """Return the N paragraphs immediately before and after the figure's page.
+    """Return the N text items immediately before and after the figure.
 
-    Finds the first text item on the figure's page, then takes up to
-    ``n_before`` items before it and ``n_after`` items after it.
-    Returns (texts, pages).
+    Correctly locates the figure's position in the text flow using page number
+    and vertical bbox position.  ``figure_top`` is the top edge of the figure's
+    bounding box in PDF coordinate space (origin bottom-left, y increases
+    upward), so a *larger* value means higher on the page and therefore
+    *earlier* in reading order.
+
+    Falls back to treating the figure as at the top of its page when no
+    bbox information is available.
     """
     if not text_items or figure_page is None:
         return [], set()
 
-    fig_item_idx = next(
-        (i for i, t in enumerate(text_items) if t["page"] == figure_page), None
-    )
-    if fig_item_idx is None:
-        return [], set()
+    if figure_top is not None:
+        # PDF space: higher top-coordinate = higher on page = earlier in reading order.
+        # "before": earlier page, or same page with text top-edge ABOVE the figure.
+        # "after" : later page,  or same page with text top-edge BELOW the figure.
+        before = [
+            t
+            for t in text_items
+            if t["page"] is not None
+            and (
+                t["page"] < figure_page
+                or (t["page"] == figure_page and t.get("top", 0.0) > figure_top)
+            )
+        ]
+        after = [
+            t
+            for t in text_items
+            if t["page"] is not None
+            and (
+                t["page"] > figure_page
+                or (t["page"] == figure_page and t.get("top", 0.0) < figure_top)
+            )
+        ]
+    else:
+        # Fallback: split at the first item on the figure's page
+        fig_item_idx = next(
+            (i for i, t in enumerate(text_items) if t["page"] == figure_page), 0
+        )
+        before = text_items[:fig_item_idx]
+        after = text_items[fig_item_idx:]
 
-    start = max(0, fig_item_idx - n_before)
-    end = min(len(text_items), fig_item_idx + n_after + 1)
-    slice_ = text_items[start:end]
-    texts = [t["text"] for t in slice_]
-    pages = {t["page"] for t in slice_ if t["page"] is not None}
+    selected = before[-n_before:] + after[:n_after]
+    texts = [t["text"] for t in selected]
+    pages = {t["page"] for t in selected if t["page"] is not None}
     return texts, pages
 
 
@@ -414,8 +401,13 @@ def collect_evidence(doc, fig_id: str) -> dict:
             break
 
     figure_page = None
+    figure_top = None
     if target_picture and target_picture.prov:
         figure_page = target_picture.prov[0].page_no
+        try:
+            figure_top = target_picture.prov[0].bbox.t
+        except AttributeError:
+            pass
 
     # --- Layer 1: caption + annotation ---
     caption_text = ""
@@ -436,9 +428,14 @@ def collect_evidence(doc, fig_id: str) -> dict:
     text_items = []
     for t in doc.texts:
         page = t.prov[0].page_no if t.prov else None
+        try:
+            top = t.prov[0].bbox.t if t.prov else 0.0
+        except AttributeError:
+            top = 0.0
         text_items.append(
             {
                 "page": page,
+                "top": top,
                 "text": t.orig,
                 "label": str(t.label),
                 "self_ref": t.self_ref,
@@ -451,47 +448,41 @@ def collect_evidence(doc, fig_id: str) -> dict:
         t["text"] for t in text_items if _text_cites_figure(t["text"], fig_num)
     ]
 
-    # --- Layer 3 (NEW): ±5 paragraphs around the figure ---
+    # --- Layer 3: ±5 paragraphs around the figure (bbox-corrected position) ---
     layer_3_texts, layer_3_pages = _collect_proximity(
-        text_items, figure_page, n_before=5, n_after=5
+        text_items, figure_page, figure_top, n_before=5, n_after=5
     )
     layer_3_tables = _collect_tables_for_pages(doc, layer_3_pages)
 
-    # --- Layer 4 (old L3): full chapter containing the figure ---
-    layer_4_texts, layer_4_pages = _collect_chapter(text_items, figure_page)
-    layer_4_tables = _collect_tables_for_pages(doc, layer_4_pages)
-
-    # --- Layer 5 (old L4): keyword-filtered sections (location + data, deduplicated) ---
-    already_collected = set(layer_2_texts + layer_3_texts + layer_4_texts) | {
+    # --- Layer 4: keyword-filtered sections (location + data, deduplicated) ---
+    already_collected = set(layer_2_texts + layer_3_texts) | {
         caption_text,
         annotation_text,
     }
-    layer_5_loc_texts, layer_5_loc_pages = _collect_keyword_sections(
+    layer_4_loc_texts, layer_4_loc_pages = _collect_keyword_sections(
         text_items, LAYER4_LOCATION_KEYWORDS, exclude=already_collected
     )
-    layer_5_loc_tables = _collect_tables_for_pages(doc, layer_5_loc_pages)
+    layer_4_loc_tables = _collect_tables_for_pages(doc, layer_4_loc_pages)
 
-    layer_5_data_texts, layer_5_data_pages = _collect_keyword_sections(
+    layer_4_data_texts, layer_4_data_pages = _collect_keyword_sections(
         text_items,
         LAYER4_DATA_KEYWORDS,
-        exclude=already_collected | set(layer_5_loc_texts),
+        exclude=already_collected | set(layer_4_loc_texts),
     )
-    layer_5_data_tables = _collect_tables_for_pages(doc, layer_5_data_pages)
+    layer_4_data_tables = _collect_tables_for_pages(doc, layer_4_data_pages)
 
-    # --- Layer 6 (old L5): filename only ---
+    # --- Layer 5: filename only ---
     return {
         "layer_1_caption": caption_text,
         "layer_1_annotation": annotation_text,
         "layer_2_citing_texts": layer_2_texts,
         "layer_3_proximity_texts": layer_3_texts,
         "layer_3_proximity_tables": layer_3_tables,
-        "layer_4_chapter_texts": layer_4_texts[:100],  # cap to avoid huge prompts
-        "layer_4_chapter_tables": layer_4_tables[:8],
-        "layer_5_location_texts": layer_5_loc_texts[:30],
-        "layer_5_location_tables": layer_5_loc_tables[:3],
-        "layer_5_data_texts": layer_5_data_texts[:50],
-        "layer_5_data_tables": layer_5_data_tables[:8],
-        "layer_6_filename": doc.name,
+        "layer_4_location_texts": layer_4_loc_texts[:30],
+        "layer_4_location_tables": layer_4_loc_tables[:3],
+        "layer_4_data_texts": layer_4_data_texts[:50],
+        "layer_4_data_tables": layer_4_data_tables[:8],
+        "layer_5_filename": doc.name,
     }
 
 
@@ -503,8 +494,8 @@ def collect_evidence(doc, fig_id: str) -> dict:
 def build_location_prompt(evidence: dict) -> str:
     """Format evidence for the geolocation LLM call.
 
-    Includes all layers. Tables from L3 and L4-location are included since
-    they may contain coordinate tables.
+    Includes all layers. Tables from L3 (proximity) and L4 (location sections)
+    are included since they may contain coordinate tables.
     """
     sections = []
     if evidence["layer_1_caption"]:
@@ -526,21 +517,14 @@ def build_location_prompt(evidence: dict) -> str:
         )
     for i, tbl in enumerate(evidence["layer_3_proximity_tables"], 1):
         sections.append(f"[L3 - Table {i} near figure]\n{tbl}")
-    if evidence["layer_4_chapter_texts"]:
+    if evidence["layer_4_location_texts"]:
         sections.append(
-            "[L4 - Chapter containing the figure]\n"
-            + "\n".join(evidence["layer_4_chapter_texts"])
+            "[L4 - Location / introduction sections]\n"
+            + "\n".join(evidence["layer_4_location_texts"])
         )
-    for i, tbl in enumerate(evidence["layer_4_chapter_tables"], 1):
-        sections.append(f"[L4 - Table {i} from chapter]\n{tbl}")
-    if evidence["layer_5_location_texts"]:
-        sections.append(
-            "[L5 - Location / introduction sections]\n"
-            + "\n".join(evidence["layer_5_location_texts"])
-        )
-    for i, tbl in enumerate(evidence["layer_5_location_tables"], 1):
-        sections.append(f"[L5 - Location table {i}]\n{tbl}")
-    sections.append(f"[L6 - Document filename]\n{evidence['layer_6_filename']}")
+    for i, tbl in enumerate(evidence["layer_4_location_tables"], 1):
+        sections.append(f"[L4 - Location table {i}]\n{tbl}")
+    sections.append(f"[L5 - Document filename]\n{evidence['layer_5_filename']}")
     return "\n\n".join(sections)
 
 
@@ -583,9 +567,8 @@ def _extract_candidate_ids(evidence: dict) -> list[str]:
         "layer_1_annotation",
         "layer_2_citing_texts",
         "layer_3_proximity_texts",
-        "layer_4_chapter_texts",
-        "layer_5_data_texts",
-        "layer_6_filename",
+        "layer_4_data_texts",
+        "layer_5_filename",
     ):
         val = evidence.get(key, "")
         if isinstance(val, list):
@@ -595,8 +578,7 @@ def _extract_candidate_ids(evidence: dict) -> list[str]:
 
     for tables in (
         evidence.get("layer_3_proximity_tables", []),
-        evidence.get("layer_4_chapter_tables", []),
-        evidence.get("layer_5_data_tables", []),
+        evidence.get("layer_4_data_tables", []),
     ):
         blobs.extend(tables)
 
@@ -656,21 +638,14 @@ def build_geological_data_prompt(evidence: dict) -> str:
         )
     for i, tbl in enumerate(evidence["layer_3_proximity_tables"], 1):
         sections.append(f"[L3 - Table {i} near figure]\n{tbl}")
-    if evidence["layer_4_chapter_texts"]:
+    if evidence["layer_4_data_texts"]:
         sections.append(
-            "[L4 - Chapter containing the figure]\n"
-            + "\n".join(evidence["layer_4_chapter_texts"])
+            "[L4 - Results / annex / appendix sections]\n"
+            + "\n".join(evidence["layer_4_data_texts"])
         )
-    for i, tbl in enumerate(evidence["layer_4_chapter_tables"], 1):
-        sections.append(f"[L4 - Table {i} from chapter]\n{tbl}")
-    if evidence["layer_5_data_texts"]:
-        sections.append(
-            "[L5 - Results / annex / appendix sections]\n"
-            + "\n".join(evidence["layer_5_data_texts"])
-        )
-    for i, tbl in enumerate(evidence["layer_5_data_tables"], 1):
-        sections.append(f"[L5 - Data table {i}]\n{tbl}")
-    sections.append(f"[L6 - Document filename]\n{evidence['layer_6_filename']}")
+    for i, tbl in enumerate(evidence["layer_4_data_tables"], 1):
+        sections.append(f"[L4 - Data table {i}]\n{tbl}")
+    sections.append(f"[L5 - Document filename]\n{evidence['layer_5_filename']}")
 
     # Append regex candidates as a checklist
     candidates = _extract_candidate_ids(evidence)
@@ -842,13 +817,11 @@ def extract_figure_context(
                         "layer_3_proximity_tables": evidence[
                             "layer_3_proximity_tables"
                         ],
-                        "layer_4_chapter_texts": evidence["layer_4_chapter_texts"],
-                        "layer_4_chapter_tables": evidence["layer_4_chapter_tables"],
-                        "layer_5_location_texts": evidence["layer_5_location_texts"],
-                        "layer_5_location_tables": evidence["layer_5_location_tables"],
-                        "layer_5_data_texts": evidence["layer_5_data_texts"],
-                        "layer_5_data_tables": evidence["layer_5_data_tables"],
-                        "layer_6_filename": evidence["layer_6_filename"],
+                        "layer_4_location_texts": evidence["layer_4_location_texts"],
+                        "layer_4_location_tables": evidence["layer_4_location_tables"],
+                        "layer_4_data_texts": evidence["layer_4_data_texts"],
+                        "layer_4_data_tables": evidence["layer_4_data_tables"],
+                        "layer_5_filename": evidence["layer_5_filename"],
                     },
                     "llm_raw_location": raw_location,
                     "llm_raw_geological_data": raw_geo,

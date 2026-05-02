@@ -15,10 +15,9 @@ You will receive evidence collected from the source document in **layers**, orde
 
 - **L1** — Figure caption and VLM image description (direct description of the figure).
 - **L2** — Text anywhere in the document that explicitly cites this figure by number or name.
-- **L3** — ±5 paragraphs immediately surrounding the figure in document reading order.
-- **L4** — Full chapter containing the figure: all text and tables.
-- **L5** — Keyword-filtered sections: results / annex / appendix sections most likely to contain investigation summaries (including "Bijlage A", "Appendix 1", etc.).
-- **L6** — Document filename / title (last resort context).
+- **L3** — ±5 paragraphs immediately surrounding the figure in document reading order (bbox-corrected position).
+- **L4** — Keyword-filtered sections: results / annex / appendix sections most likely to contain investigation summaries (including "Bijlage A", "Appendix 1", etc.).
+- **L5** — Document filename / title (last resort context).
 - **REGEX CANDIDATES** — strings flagged by automated pattern matching across all layers. Verify each one.
 
 ---

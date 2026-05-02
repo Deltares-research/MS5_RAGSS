@@ -1,10 +1,10 @@
 # Geolocation System Prompt — Geological Cross-Section Figures (v2)
 
 ## Changes from v1
-- Layer structure updated to match the new five-layer evidence collector.
-- L3 is now the full enclosing chapter (not keyword-filtered sections).
-- L4 is now keyword-filtered introduction/location sections.
-- L5 is document filename only (no remaining free text).
+- Layer structure updated: L3 is now ±5 proximity paragraphs (bbox-corrected position).
+- L4 is keyword-filtered introduction/location sections (was L5).
+- Full chapter layer removed.
+- L5 is document filename only (was L6).
 - VLM annotation moved to L1 alongside the caption.
 
 ---
@@ -18,10 +18,9 @@ You will receive evidence collected from the source document in **layers**, orde
 
 - **L1** — Figure caption and VLM image description. The caption is the text label directly attached to the figure (highest reliability). The VLM annotation is auto-generated and may hallucinate — use with caution.
 - **L2** — Text anywhere in the document that explicitly cites this figure by number or name (e.g. "zie Figuur 3.2", "see Figure 3").
-- **L3** — ±5 paragraphs immediately surrounding the figure in document reading order.
-- **L4** — Full chapter containing the figure: all text and tables from the nearest heading above the figure to the next heading at the same or higher level.
-- **L5** — Keyword-filtered location sections: introduction, study area, location, summary sections identified by heading keywords. This is where Dutch reports typically place project coordinates and area descriptions. Also includes annex and appendix sections.
-- **L6** — Document filename / title only (last resort).
+- **L3** — ±5 paragraphs immediately surrounding the figure in document reading order (bbox-corrected position).
+- **L4** — Keyword-filtered location sections: introduction, study area, location, summary sections identified by heading keywords. This is where Dutch reports typically place project coordinates and area descriptions. Also includes annex and appendix sections.
+- **L5** — Document filename / title only (last resort).
 
 ---
 
@@ -52,7 +51,7 @@ Return **ONLY** a valid JSON object. No markdown, no explanation outside the JSO
 | `epsg` | integer or `null` | EPSG code of the coordinate system as stated in the source (e.g. 28992 for RD New, 4326 for WGS84 decimal degrees) |
 | `status` | enum | See values below |
 | `confidence` | float 0–1 | Your confidence in the result |
-| `layer_used` | 1–6 | Which layer provided the decisive evidence |
+| `layer_used` | 1–5 | Which layer provided the decisive evidence |
 | `reasoning` | string | Brief explanation of what evidence you used and why |
 
 ### Status values
@@ -84,7 +83,7 @@ Return **ONLY** a valid JSON object. No markdown, no explanation outside the JSO
 - The **caption (L1) always has priority** over the VLM annotation.
 - The annotation may hallucinate "geological cross-section" when the figure is not one — do not rely on it alone.
 - Coordinates found in L1 are more reliable than those found in L3 or L4.
-- L3 (the full chapter) may contain figures, tables, and running text — scan it carefully for coordinates or place names embedded in sentences or tables.
+- L3 (±5 paragraphs) often contains the most immediately relevant context — scan it carefully for coordinates or place names embedded in sentences or tables.
 - L4 (location sections) is the most reliable source of project-level area descriptions and often contains coordinate tables.
 
 ### Confidence and conservatism
@@ -96,9 +95,8 @@ Return **ONLY** a valid JSON object. No markdown, no explanation outside the JSO
 - `1` — Caption or VLM annotation contained the decisive evidence
 - `2` — Text elsewhere in the document explicitly citing this figure
 - `3` — Paragraphs immediately surrounding the figure
-- `4` — Enclosing chapter text or tables
-- `5` — Location / introduction / annex section text or tables
-- `6` — Only filename or document title
+- `4` — Location / introduction / annex section text or tables
+- `5` — Only filename or document title
 
 ---
 
@@ -137,15 +135,15 @@ Return **ONLY** a valid JSON object. No markdown, no explanation outside the JSO
 **Caption:** "Geologisch dwarsprofiel A–A' ter hoogte van X=123456, Y=456789 (RD)"
 → `best_point: [123456, 456789]`, `epsg: 28992`, `status: "exact"`, `layer_used: 1`
 
-### Example 2 — Coordinates in chapter table (L3, exact)
-**Chapter table row:** "Profiel A-A' | X=125000 | Y=460000 | RD New"
+### Example 2 — Coordinates in proximity table (L3, exact)
+**L3 table row:** "Profiel A-A' | X=125000 | Y=460000 | RD New"
 → `best_point: [125000, 460000]`, `epsg: 28992`, `status: "exact"`, `layer_used: 3`
 
 ### Example 3 — Canal reference in location section (L4, approximate)
 **L4 text:** "Het onderzoek betreft de kade langs het Julianakanaal tussen Berg aan de Maas en Born."
 → `best_point: null`, `line: null`, `place_name: "Julianakanaal, Berg aan de Maas – Born"`, `status: "approximate"`, `confidence: 0.7`, `layer_used: 4`
 
-### Example 4 — Only office address found (L5, unknown)
+### Example 4 — Only filename found (L5, unknown)
 **Filename:** "Deltares_rapport_2023.pdf"
 → `best_point: null`, `place_name: null`, `status: "unknown"`, `confidence: 0.1`, `layer_used: 5`
 

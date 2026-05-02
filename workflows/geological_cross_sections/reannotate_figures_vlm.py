@@ -34,7 +34,7 @@ PDF_DIR = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
 # Output directory for per-document annotation sidecar files.
 # One JSON file per document: <ANNOTATION_DIR>/<doc_name>.json
 # The folder name should describe the model and prompt version used.
-ANNOTATION_DIR = r"P:\11212711-ragsms5\results\fab_subset\annotations\qwen2.5vl-72b_v1"
+ANNOTATION_DIR = r"P:\11212711-ragsms5\results\fab_subset\annotations\qwen2.5vl-72b_v3"
 
 OLLAMA_URL = "https://chat-api.directory.intra/v1/chat/completions"
 VLM_MODEL = "qwen2.5vl:72b"
@@ -95,6 +95,7 @@ class FigureAnnotation(BaseModel):
     key_text_visible: List[str] = Field(default_factory=list)
     coordinates_visible: List[str] = Field(default_factory=list)
     location_hints: List[str] = Field(default_factory=list)
+    is_stability_model: bool = False
     description: str = ""
 
 

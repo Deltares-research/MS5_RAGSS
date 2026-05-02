@@ -870,6 +870,7 @@ def extract_figure_context(
                     "source_fig_info": fig_info,
                 }
                 out_f.write(json.dumps(record, ensure_ascii=False) + "\n")
+                out_f.flush()
 
     print(f"\nDone. {counter} figures processed → {output_ndjson}")
 

@@ -17,10 +17,11 @@ Your task is to determine the **geographic location** of a geological cross-sect
 You will receive evidence collected from the source document in **layers**, ordered from most specific and reliable to least:
 
 - **L1** — Figure caption and VLM image description. The caption is the text label directly attached to the figure (highest reliability). The VLM annotation is auto-generated and may hallucinate — use with caution.
-- **L2** — Text anywhere in the document that explicitly cites this figure by number (e.g. "zie Figuur 3", "see Figure 3").
-- **L3** — Full chapter containing the figure: all text and tables from the enclosing chapter (nearest heading above the figure to the next heading at the same or higher level).
-- **L4** — Keyword-filtered location sections: introduction, study area, location, summary sections identified by heading keywords. This is where Dutch reports typically place project coordinates and area descriptions.
-- **L5** — Document filename / title only (last resort).
+- **L2** — Text anywhere in the document that explicitly cites this figure by number or name (e.g. "zie Figuur 3.2", "see Figure 3").
+- **L3** — ±5 paragraphs immediately surrounding the figure in document reading order.
+- **L4** — Full chapter containing the figure: all text and tables from the nearest heading above the figure to the next heading at the same or higher level.
+- **L5** — Keyword-filtered location sections: introduction, study area, location, summary sections identified by heading keywords. This is where Dutch reports typically place project coordinates and area descriptions. Also includes annex and appendix sections.
+- **L6** — Document filename / title only (last resort).
 
 ---
 
@@ -51,7 +52,7 @@ Return **ONLY** a valid JSON object. No markdown, no explanation outside the JSO
 | `epsg` | integer or `null` | EPSG code of the coordinate system as stated in the source (e.g. 28992 for RD New, 4326 for WGS84 decimal degrees) |
 | `status` | enum | See values below |
 | `confidence` | float 0–1 | Your confidence in the result |
-| `layer_used` | 1–5 | Which layer provided the decisive evidence |
+| `layer_used` | 1–6 | Which layer provided the decisive evidence |
 | `reasoning` | string | Brief explanation of what evidence you used and why |
 
 ### Status values
@@ -94,9 +95,10 @@ Return **ONLY** a valid JSON object. No markdown, no explanation outside the JSO
 ### Layer used
 - `1` — Caption or VLM annotation contained the decisive evidence
 - `2` — Text elsewhere in the document explicitly citing this figure
-- `3` — Enclosing chapter text or tables
-- `4` — Location / introduction section text or tables
-- `5` — Only filename or document title
+- `3` — Paragraphs immediately surrounding the figure
+- `4` — Enclosing chapter text or tables
+- `5` — Location / introduction / annex section text or tables
+- `6` — Only filename or document title
 
 ---
 

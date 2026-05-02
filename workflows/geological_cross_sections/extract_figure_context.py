@@ -47,7 +47,6 @@ from datetime import datetime
 from typing import List, Literal, Optional
 
 import urllib3
-from dllmforge.langchain_api import LangchainAPI
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
 from pydantic import BaseModel, Field, ValidationError
 
@@ -56,11 +55,18 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 # ---------------------------------------------------------------------------
 # Paths — update as needed
 # ---------------------------------------------------------------------------
-INPUT_NDJSON = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figures\cross_section_figures_granite_or_gate.ndjson"
+INPUT_NDJSON = r"P:\11212711-ragsms5\results\fab_subset\figures\cross_section_figures_granite_or_gate.ndjson"
 PKL_DIR = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
-_OUTPUT_BASE = (
-    r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figures\figure_context"
-)
+_OUTPUT_BASE = r"P:\11212711-ragsms5\results\fab_subset\extractions\figure_context"
+
+# ---------------------------------------------------------------------------
+# Annotation sidecar — set to a directory of per-document JSON files to
+# override the VLM annotation baked into the PKL.  Set to None to use the
+# PKL annotation (Granite, baked in at Docling conversion time).
+#
+# Example:  r"P:\11212711-ragsms5\results\fab_subset\annotations\llava-phi3_v1"
+# ---------------------------------------------------------------------------
+ANNOTATION_DIR = None  # type: str | None
 
 # Timestamp is fixed at import time so all output from one run shares the same suffix.
 _RUN_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -193,6 +199,29 @@ def _load_keywords(filename: str) -> list[str]:
 LAYER4_LOCATION_KEYWORDS = _load_keywords("layer3_section_heading_keywords.txt")
 # L4-data: results / annex / appendix / investigation sections
 LAYER4_DATA_KEYWORDS = _load_keywords("layer4_data_section_keywords.txt")
+
+
+def _load_annotation_sidecar(doc_name: str) -> dict[str, str]:
+    """Load per-figure annotation overrides from the sidecar directory.
+
+    Returns a ``{fig_id: annotation_text}`` dict, or an empty dict when
+    ``ANNOTATION_DIR`` is not set or the file for this document does not exist.
+    """
+    if not ANNOTATION_DIR:
+        return {}
+    path = pathlib.Path(ANNOTATION_DIR) / f"{doc_name}.json"
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return {
+            fig_id: entry.get("annotation", "")
+            for fig_id, entry in data.items()
+            if isinstance(entry, dict)
+        }
+    except Exception as exc:
+        print(f"  Warning: could not load annotation sidecar for {doc_name}: {exc}")
+        return {}
 
 
 # ---------------------------------------------------------------------------
@@ -382,16 +411,20 @@ def _collect_keyword_sections(
 # ---------------------------------------------------------------------------
 
 
-def collect_evidence(doc, fig_id: str) -> dict:
+def collect_evidence(
+    doc, fig_id: str, annotation_overrides: dict[str, str] | None = None
+) -> dict:
     """Collect text and table evidence for one figure in five layers.
 
     Args:
-        doc:    Docling DoclingDocument object (loaded from PKL).
-        fig_id: self_ref of the target figure, e.g. ``'#/pictures/5'``.
+        doc:                  Docling DoclingDocument object (loaded from PKL).
+        fig_id:               self_ref of the target figure, e.g. ``'#/pictures/5'``.
+        annotation_overrides: optional ``{fig_id: annotation_text}`` dict from a
+                              sidecar file.  When provided and the fig_id is present,
+                              the sidecar annotation replaces the one baked into the PKL.
 
     Returns:
-        dict with layer_1_* through layer_5_* keys. All values are either
-        strings or lists of strings (tables are markdown strings).
+        dict with layer_1_* through layer_5_* keys.
     """
     # Locate target picture
     target_picture = None
@@ -423,6 +456,12 @@ def collect_evidence(doc, fig_id: str) -> dict:
             pass
         if not annotation_text and target_picture.annotations:
             annotation_text = target_picture.annotations[0].text or ""
+
+    # Override with sidecar annotation if available
+    if annotation_overrides:
+        sidecar_text = annotation_overrides.get(fig_id, "")
+        if sidecar_text:
+            annotation_text = sidecar_text
 
     # --- Build text item index in document reading order ---
     text_items = []
@@ -756,7 +795,7 @@ def extract_figure_context(
         data = [json.loads(line) for line in f]
     figures = {k: v for item in data for k, v in item.items()}
 
-    if TEST_DOC_FILTER:
+    if TEST_MODE and TEST_DOC_FILTER:
         figures = {k: v for k, v in figures.items() if k == TEST_DOC_FILTER}
         if not figures:
             print(
@@ -792,7 +831,10 @@ def extract_figure_context(
                 counter += 1
                 print(f"[{counter}/{total}] {doc_name} / {fig_id}")
 
-                evidence = collect_evidence(doc, fig_id)
+                annotation_overrides = _load_annotation_sidecar(doc_name)
+                if annotation_overrides and fig_id in annotation_overrides:
+                    print(f"  [sidecar annotation loaded for {fig_id}]")
+                evidence = collect_evidence(doc, fig_id, annotation_overrides)
 
                 print("  → LLM call 1/2: geolocation ...")
                 location, raw_location, loc_error = ask_llm_for_location(llm, evidence)
@@ -834,6 +876,8 @@ def extract_figure_context(
 
 if __name__ == "__main__":
     if LLM_PROVIDER == "azure":
+        from dllmforge.langchain_api import LangchainAPI
+
         llm = LangchainAPI(model_provider="azure-openai")
         print("Using Azure OpenAI (GPT-4o)")
     elif LLM_PROVIDER == "qwen3.5":

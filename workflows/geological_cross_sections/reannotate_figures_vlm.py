@@ -16,6 +16,7 @@ import base64
 import json
 import pathlib
 import re
+import time
 import warnings
 from typing import List, Literal, Optional
 
@@ -158,8 +159,16 @@ def _parse_vlm_response(raw: str) -> tuple[Optional[FigureAnnotation], str | Non
         return None, "No JSON object found in VLM response"
 
 
+RETRY_ATTEMPTS = 3  # number of retries on 5xx / connection errors
+RETRY_BACKOFF = 30  # seconds to wait between retries (model may need time to recover)
+
+
 def _call_vlm(img_b64: str) -> tuple[str, Optional[FigureAnnotation], str | None]:
-    """Send image to VLM. Returns (raw_text, validated_annotation, parse_error)."""
+    """Send image to VLM. Returns (raw_text, validated_annotation, parse_error).
+
+    Retries up to RETRY_ATTEMPTS times on 5xx / connection errors, with a
+    RETRY_BACKOFF-second wait between attempts so Ollama has time to recover.
+    """
     payload = {
         "model": VLM_MODEL,
         "messages": [
@@ -176,17 +185,25 @@ def _call_vlm(img_b64: str) -> tuple[str, Optional[FigureAnnotation], str | None
         ],
         "stream": False,
     }
-    try:
-        resp = requests.post(
-            OLLAMA_URL, json=payload, verify=False, timeout=REQUEST_TIMEOUT
-        )
-        resp.raise_for_status()
-        raw = resp.json()["choices"][0]["message"]["content"]
-    except Exception as e:
-        return f"[ERROR: {e}]", None, str(e)
+    last_error: str = "unknown error"
+    for attempt in range(1, RETRY_ATTEMPTS + 1):
+        try:
+            resp = requests.post(
+                OLLAMA_URL, json=payload, verify=False, timeout=REQUEST_TIMEOUT
+            )
+            resp.raise_for_status()
+            raw = resp.json()["choices"][0]["message"]["content"]
+            annotation, error = _parse_vlm_response(raw)
+            return raw, annotation, error
+        except Exception as e:
+            last_error = str(e)
+            if attempt < RETRY_ATTEMPTS:
+                print(
+                    f"    [retry {attempt}/{RETRY_ATTEMPTS}] {last_error} — waiting {RETRY_BACKOFF}s"
+                )
+                time.sleep(RETRY_BACKOFF)
 
-    annotation, error = _parse_vlm_response(raw)
-    return raw, annotation, error
+    return f"[ERROR: {last_error}]", None, last_error
 
 
 # ---------------------------------------------------------------------------

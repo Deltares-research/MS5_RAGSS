@@ -463,6 +463,29 @@ def collect_evidence(
         if sidecar_text:
             annotation_text = sidecar_text
 
+    # --- Layer 1: children texts (OCR/VLM text items inside the figure) ---
+    # Docling stores all text extracted from within the figure as RefItems in
+    # pic.children, each pointing to a doc.texts entry.  These include axis
+    # labels, borehole/CPT IDs, depth values, legend entries, profile names, etc.
+    children_texts = []
+    if target_picture:
+        caption_crefs = {
+            c.cref
+            for c in getattr(target_picture, "captions", [])
+            if hasattr(c, "cref")
+        }
+        for child in getattr(target_picture, "children", []) or []:
+            cref = getattr(child, "cref", None)
+            if not cref or "/texts/" not in cref or cref in caption_crefs:
+                continue
+            try:
+                idx = int(cref.split("/")[-1])
+                text = doc.texts[idx].orig
+                if text and text.strip():
+                    children_texts.append(text.strip())
+            except (IndexError, ValueError):
+                pass
+
     # --- Build text item index in document reading order ---
     text_items = []
     for t in doc.texts:
@@ -514,6 +537,7 @@ def collect_evidence(
     return {
         "layer_1_caption": caption_text,
         "layer_1_annotation": annotation_text,
+        "layer_1_children_texts": children_texts,
         "layer_2_citing_texts": layer_2_texts,
         "layer_3_proximity_texts": layer_3_texts,
         "layer_3_proximity_tables": layer_3_tables,
@@ -543,6 +567,11 @@ def build_location_prompt(evidence: dict) -> str:
         sections.append(
             f"[L1 - VLM image description (low trust, may hallucinate)]\n"
             f"{evidence['layer_1_annotation']}"
+        )
+    if evidence["layer_1_children_texts"]:
+        sections.append(
+            "[L1 - Text extracted from inside the figure (axis labels, IDs, legend)]\n"
+            + "\n".join(evidence["layer_1_children_texts"])
         )
     if evidence["layer_2_citing_texts"]:
         sections.append(
@@ -604,6 +633,7 @@ def _extract_candidate_ids(evidence: dict) -> list[str]:
     for key in (
         "layer_1_caption",
         "layer_1_annotation",
+        "layer_1_children_texts",
         "layer_2_citing_texts",
         "layer_3_proximity_texts",
         "layer_4_data_texts",
@@ -626,7 +656,12 @@ def _extract_candidate_ids(evidence: dict) -> list[str]:
     if annotation:
         try:
             ann_obj = json.loads(annotation)
-            blobs.extend(ann_obj.get("text_in_plot", []))
+            tip = ann_obj.get("text_in_plot")
+            if isinstance(tip, list):
+                blobs.extend(tip)
+            elif isinstance(tip, str) and tip.strip():
+                blobs.append(tip)
+            # bool (True/False) carries no text content — skip
         except (json.JSONDecodeError, TypeError):
             pass
 
@@ -650,16 +685,30 @@ def build_geological_data_prompt(evidence: dict) -> str:
     if evidence["layer_1_caption"]:
         sections.append(f"[L1 - Figure caption]\n{evidence['layer_1_caption']}")
 
+    # L1 children texts — direct OCR/VLM text items from inside the figure.
+    # This is the most reliable source for borehole IDs, CPT codes, axis labels, etc.
+    if evidence["layer_1_children_texts"]:
+        sections.append(
+            "[L1 - Text extracted from inside the figure (borehole/CPT IDs, axis labels, legend)]\n"
+            + "\n".join(evidence["layer_1_children_texts"])
+        )
+
     # L1 VLM annotation — extract text_in_plot explicitly before the full blob
     annotation = evidence.get("layer_1_annotation", "")
     if annotation:
         try:
             ann_obj = json.loads(annotation)
-            text_in_plot = ann_obj.get("text_in_plot", [])
-            if text_in_plot:
+            tip = ann_obj.get("text_in_plot")
+            if isinstance(tip, list) and tip:
+                tip_lines = tip
+            elif isinstance(tip, str) and tip.strip():
+                tip_lines = [tip.strip()]
+            else:
+                tip_lines = []
+            if tip_lines:
                 sections.append(
                     "[L1 - Text labels visible inside the figure (text_in_plot)]\n"
-                    + "\n".join(text_in_plot)
+                    + "\n".join(tip_lines)
                 )
         except (json.JSONDecodeError, TypeError):
             pass

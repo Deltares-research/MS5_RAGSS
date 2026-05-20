@@ -13,7 +13,6 @@ Analyze this figure carefully and return ONLY valid JSON — no markdown fences,
   "key_text_visible": ["B-01", "S-03", "klei", "veen", "-5 m NAP", "0 m", "100 m", "A", "A'"],
   "coordinates_visible": ["X=125430", "Y=462880", "RD New"],
   "location_hints": ["Julianakanaal", "Bergen op Zoom", "profiel A-A'"],
-  "is_stability_model": false,
   "description": "A geotechnical cross-section showing soil layers and CPT/borehole positions along a dike alignment near Bergen op Zoom."
 }
 ```
@@ -29,7 +28,6 @@ Analyze this figure carefully and return ONLY valid JSON — no markdown fences,
 | `key_text_visible` | list[str] | All readable text in the figure — see rules below |
 | `coordinates_visible` | list[str] | Coordinate strings, EPSG/CRS references, or numeric coordinate pairs found anywhere in the figure |
 | `location_hints` | list[str] | Place names, waterway names, municipality names, profile labels, map inset labels, and any other spatial reference |
-| `is_stability_model` | bool | `true` if this is a stability calculation model output (D-Stability, D-GEO Stability, Plaxis, FEM model) rather than a real survey-based cross-section |
 | `description` | string | 2–3 sentence description of what this figure shows |
 
 ### `image_type` values
@@ -83,18 +81,7 @@ Return each readable item as a **separate string** in the list.
 - Include any text from a map inset if one is visible.
 - Return an empty list `[]` if no location information is visible.
 
-### `is_stability_model`
-Set to `true` if the figure is a **software model output** used for stability or FEM calculations, not a real field survey cross-section. Indicators:
-- Software name visible: "D-Stability", "D-GEO Stability", "Plaxis", "MSettle", "SLOPE/W", "GEO5"
-- Simplified schematic soil blocks (few large uniform zones, no borehole/CPT data positions)
-- Safety factor labels: "SF=", "RC=", "GR=", "FS=", "stabiliteitsfactor"
-- Failure arc or slip circle visible
-- Soil parameters shown as table entries: "φ", "c'", "γ", "cu", "Eref"
-- Labels like "rekenwaarden", "ontwerpwaarden", "FEM-model", "berekeningsmethode"
-
-Set to `false` for real engineering cross-sections based on boreholes, CPTs, or field surveys — even if they look simplified.
-
 ### General rules
 - `is_subsurface_section` must be `true` for both `geological_cross_section` and `geotechnical_cross_section`.
-- If the image is blurry, very small, or ambiguous, use `"other"` and set `is_subsurface_section`, `depth_axis_present`, `distance_axis_present`, and `is_stability_model` all to `false`.
+- If the image is blurry, very small, or ambiguous, use `"other"` and set `is_subsurface_section`, `depth_axis_present`, and `distance_axis_present` all to `false`.
 - Do not include markdown, commentary, or any text outside the JSON object.

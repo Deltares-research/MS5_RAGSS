@@ -129,6 +129,15 @@ else:
     # Optional: restrict to a single document (set to None to process all documents)
     TEST_DOC_FILTER = "1208254-019-GEO-0002-v02-r-Dijken op Veen II"
 
+# Env-var overrides (useful for SBATCH test runs without changing the script)
+# EXTRACT_TEST_MODE=1   → force TEST_MODE=True
+# EXTRACT_DOC_FILTER=<doc_name> → restrict to a single document
+if _os.environ.get("EXTRACT_TEST_MODE", "").strip() == "1":
+    TEST_MODE = True
+_doc_filter_env = _os.environ.get("EXTRACT_DOC_FILTER", "").strip()
+if _doc_filter_env:
+    TEST_DOC_FILTER = _doc_filter_env
+
 # ---------------------------------------------------------------------------
 # Pydantic output schemas
 # ---------------------------------------------------------------------------
@@ -982,10 +991,12 @@ if __name__ == "__main__":
         llm = DeltaresOllamaLLM(base_url=LLM_BASE_URL, model_name=LLM_MODEL)
         print(f"Using Deltares Ollama ({LLM_MODEL})")
 
+    # When a single document is being tested, don't cap the figure count
+    _limit = None if (TEST_MODE and TEST_DOC_FILTER) else (TEST_LIMIT if TEST_MODE else None)
     extract_figure_context(
         INPUT_NDJSON,
         PKL_DIR,
         OUTPUT_NDJSON,
         llm,
-        limit=TEST_LIMIT if TEST_MODE else None,
+        limit=_limit,
     )

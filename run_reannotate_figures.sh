@@ -1,4 +1,4 @@
-﻿#!/bin/bash
+#!/bin/bash
 
 #SBATCH --job-name=reannotate_vlm
 #SBATCH --output=/u/camposmo/reannotate_vlm_%j.log

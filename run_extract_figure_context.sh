@@ -1,4 +1,4 @@
-﻿#!/bin/bash
+#!/bin/bash
 
 #SBATCH --job-name=extract_fig_ctx
 #SBATCH --output=/u/camposmo/extract_fig_ctx_%j.log

@@ -1,4 +1,4 @@
-﻿#!/bin/bash
+#!/bin/bash
 #SBATCH --job-name=test_vlm
 #SBATCH --output=/u/camposmo/test_vlm_%j.log
 #SBATCH --partition=gpu-shared

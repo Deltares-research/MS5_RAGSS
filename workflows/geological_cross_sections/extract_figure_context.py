@@ -53,18 +53,42 @@ from pydantic import BaseModel, Field, ValidationError
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # ---------------------------------------------------------------------------
-# Paths — update as needed
+# Environment detection
 # ---------------------------------------------------------------------------
-INPUT_NDJSON = r"P:\11212711-ragsms5\results\fab_subset\figures\cross_section_figures_granite_or_gate.ndjson"
-PKL_DIR = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
-_OUTPUT_BASE = r"P:\11212711-ragsms5\results\fab_subset\extractions\figure_context"
+import platform as _platform
+
+# Automatically detected: True when running on the Linux cluster (HAL8),
+# False when running locally on Windows.
+# Override by setting the environment variable EXTRACT_ENV=cluster or =local.
+import os as _os
+
+_env_override = _os.environ.get("EXTRACT_ENV", "").lower()
+if _env_override == "cluster":
+    ON_CLUSTER = True
+elif _env_override == "local":
+    ON_CLUSTER = False
+else:
+    ON_CLUSTER = _platform.system() == "Linux"
+
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+if ON_CLUSTER:
+    INPUT_NDJSON = "/p/11212711-ragsms5/results/fab_subset/figures/cross_section_figures_granite_or_gate.ndjson"
+    PKL_DIR = "/p/11212711-ragsms5/docs_from_kennisbank/fab_test_subset"
+    _OUTPUT_BASE = "/p/11212711-ragsms5/results/fab_subset/extractions/figure_context"
+else:
+    INPUT_NDJSON = r"P:\11212711-ragsms5\results\fab_subset\figures\cross_section_figures_granite_or_gate.ndjson"
+    PKL_DIR = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
+    _OUTPUT_BASE = r"P:\11212711-ragsms5\results\fab_subset\extractions\figure_context"
 
 # ---------------------------------------------------------------------------
 # Annotation sidecar — set to a directory of per-document JSON files to
 # override the VLM annotation baked into the PKL.  Set to None to use the
 # PKL annotation (Granite, baked in at Docling conversion time).
 #
-# Example:  r"P:\11212711-ragsms5\results\fab_subset\annotations\llava-phi3_v1"
+# Example (cluster):  "/p/11212711-ragsms5/results/fab_subset/annotations/llava-phi3_v1"
+# Example (local):    r"P:\11212711-ragsms5\results\fab_subset\annotations\llava-phi3_v1"
 # ---------------------------------------------------------------------------
 ANNOTATION_DIR = None  # type: str | None
 
@@ -72,20 +96,38 @@ ANNOTATION_DIR = None  # type: str | None
 _RUN_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
 OUTPUT_NDJSON = f"{_OUTPUT_BASE}_{_RUN_ID}.ndjson"
 
+# ---------------------------------------------------------------------------
 # LLM config
-TEST_MODE = True
-TEST_LIMIT = 3  # number of figures to process in TEST_MODE
-# Optional: restrict to a single document (set to None to process all documents)
-TEST_DOC_FILTER = "1208254-019-GEO-0002-v02-r-Dijken op Veen II"
-
+# ---------------------------------------------------------------------------
 # Set LLM_PROVIDER to one of:
 #   "azure"   — Azure OpenAI (GPT-4o) via dllmforge
 #   "ollama"  — Deltares Ollama with LLM_MODEL (default: llama3.3:latest)
-#   "qwen3.5" — Deltares Ollama with qwen3.5:latest (faster, smaller model)
+#   "qwen3.5" — Deltares Ollama with qwen3.x:latest (faster, smaller model)
 LLM_PROVIDER = "qwen3.5"  # "azure" | "ollama" | "qwen3.5"
-LLM_BASE_URL = "https://chat-api.directory.intra"
-LLM_MODEL = "llama3.3:latest"  # used when LLM_PROVIDER = "ollama"
-LLM_MODEL_QWEN35 = "qwen3.5:latest"  # used when LLM_PROVIDER = "qwen3.5"
+
+if ON_CLUSTER:
+    # Cluster: Ollama runs locally on the GPU node
+    LLM_BASE_URL = "http://localhost:11434"
+    LLM_MODEL = "llama3.3:latest"
+    LLM_MODEL_QWEN35 = "qwen3.6:latest"
+else:
+    # Local: Ollama accessed through the Deltares API gateway
+    LLM_BASE_URL = "https://chat-api.directory.intra"
+    LLM_MODEL = "llama3.3:latest"
+    LLM_MODEL_QWEN35 = "qwen3.5:latest"
+
+# ---------------------------------------------------------------------------
+# Test / debug config
+# ---------------------------------------------------------------------------
+if ON_CLUSTER:
+    TEST_MODE = False
+    TEST_LIMIT = 3
+    TEST_DOC_FILTER = None
+else:
+    TEST_MODE = True
+    TEST_LIMIT = 3
+    # Optional: restrict to a single document (set to None to process all documents)
+    TEST_DOC_FILTER = "1208254-019-GEO-0002-v02-r-Dijken op Veen II"
 
 # ---------------------------------------------------------------------------
 # Pydantic output schemas
@@ -925,6 +967,9 @@ def extract_figure_context(
 
 
 if __name__ == "__main__":
+    print(f"Environment: {'CLUSTER (Linux)' if ON_CLUSTER else 'LOCAL (Windows)'}")
+    print(f"LLM endpoint: {LLM_BASE_URL}")
+    print(f"TEST_MODE: {TEST_MODE}")
     if LLM_PROVIDER == "azure":
         from dllmforge.langchain_api import LangchainAPI
 

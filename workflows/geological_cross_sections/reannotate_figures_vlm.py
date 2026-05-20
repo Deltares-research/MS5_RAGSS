@@ -29,15 +29,15 @@ warnings.filterwarnings("ignore")
 # ---------------------------------------------------------------------------
 # Configuration
 # ---------------------------------------------------------------------------
-INPUT_NDJSON = r"P:\11212711-ragsms5\results\fab_subset\figures\all_figures.ndjson"
-PDF_DIR = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
+INPUT_NDJSON = "/p/11212711-ragsms5/results/fab_subset/figures/all_figures.ndjson"
+PDF_DIR = "/p/11212711-ragsms5/docs_from_kennisbank/fab_test_subset"
 
 # Output directory for per-document annotation sidecar files.
 # One JSON file per document: <ANNOTATION_DIR>/<doc_name>.json
 # The folder name should describe the model and prompt version used.
-ANNOTATION_DIR = r"P:\11212711-ragsms5\results\fab_subset\annotations\qwen2.5vl-72b_v3"
+ANNOTATION_DIR = "/p/11212711-ragsms5/results/fab_subset/annotations/qwen2.5vl-72b_v3"
 
-OLLAMA_URL = "https://chat-api.directory.intra/v1/chat/completions"
+OLLAMA_URL = "http://localhost:11434/v1/chat/completions"
 VLM_MODEL = "qwen2.5vl:72b"
 REQUEST_TIMEOUT = 180  # seconds per figure (larger model needs more time)
 

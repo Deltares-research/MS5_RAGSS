@@ -88,7 +88,7 @@ Set to `true` if the figure is a **software model output** used for stability or
 - Software name visible: "D-Stability", "D-GEO Stability", "Plaxis", "MSettle", "SLOPE/W", "GEO5"
 - Simplified schematic soil blocks (few large uniform zones, no borehole/CPT data positions)
 - Safety factor labels: "SF=", "RC=", "GR=", "FS=", "stabiliteitsfactor"
-- Failure arc or slip circle visible
+- Failure arc, slip circle, failure surface, visible
 - Soil parameters shown as table entries: "φ", "c'", "γ", "cu", "Eref"
 - Labels like "rekenwaarden", "ontwerpwaarden", "FEM-model", "berekeningsmethode"
 

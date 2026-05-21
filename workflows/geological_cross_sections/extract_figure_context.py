@@ -883,7 +883,64 @@ def ask_llm_for_geological_data(
     return parsed, raw, error
 
 
+# ---------------------------------------------------------------------------
+# Stability-model figure filter
+# ---------------------------------------------------------------------------
+# Mirrors the is_stability_model field logic in reannotate_vlm_prompt_v3.md.
+# Applied via caption + annotation text so no reannotation is required.
+_STABILITY_SOFTWARE = [
+    "d-stability",
+    "d-geo stability",
+    "plaxis",
+    "msettle",
+    "slope/w",
+    "geo5",
+    "fem"
+]
+_STABILITY_KEYWORDS = [
+    "sf=",
+    "rc=",
+    "gr=",
+    "fs=",
+    "stabiliteitsfactor",
+    "glijvlak",
+    "slip circle",
+    "failure",
+    "rekenwaarden",
+    "ontwerpwaarden",
+    "fem-model",
+    "berekeningsmethode",
+    "upliftvan",
+    "bishop",
+    "spencer",
+    "janbu",
+    "safety factor",    
+]
+
+
+def _is_stability_figure(fig_info: dict) -> bool:
+    """Return True if caption/annotation text indicates a stability-model figure
+    (e.g. Plaxis, D-Stability output) that should be skipped."""
+    parts = [
+        fig_info.get("caption") or "",
+        fig_info.get("annotation") or "",
+        json.dumps(fig_info.get("annotation_json") or {}),
+    ]
+    text = " ".join(parts).lower()
+    for sw in _STABILITY_SOFTWARE:
+        if sw in text:
+            return True
+    for kw in _STABILITY_KEYWORDS:
+        if kw in text:
+            return True
+    return False
+
 def extract_figure_context(doc_name, fig_id, fig_info, doc, llm):
+    if _is_stability_figure(fig_info):
+        print(
+            f"  → Skipped: stability model figure (Plaxis/DStability/FEM)"
+        )
+        return None
     annotation_overrides = _load_annotation_sidecar(doc_name)
     if annotation_overrides and fig_id in annotation_overrides:
         print(f"  [sidecar annotation loaded for {fig_id}]")
@@ -896,7 +953,6 @@ def extract_figure_context(doc_name, fig_id, fig_info, doc, llm):
     geo_data, raw_geo, geo_error = ask_llm_for_geological_data(
         llm, evidence
     )
-
     return {
         "doc": doc_name,
         "fig_id": fig_id,
@@ -922,7 +978,6 @@ def extract_figure_context(doc_name, fig_id, fig_info, doc, llm):
         "llm_raw_geological_data": raw_geo,
         "source_fig_info": fig_info,
     }
-
 # ---------------------------------------------------------------------------
 # Main pipeline
 # ---------------------------------------------------------------------------
@@ -971,8 +1026,8 @@ def extract_figure_context_for_doc(
                 counter += 1
                 print(f"[{counter}/{total}] {doc_name} / {fig_id}")
                 record = extract_figure_context(total, doc_name, fig_id, fig_info, doc, llm)
-                if record["doc"] is None:  # limit reached
-                    break
+                if record is None:  # limit reached or skipped figure
+                    continue
                 out_f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 out_f.flush()
 
@@ -996,8 +1051,10 @@ if __name__ == "__main__":
         print(f"Using Deltares Ollama ({LLM_MODEL})")
 
     # When a single document is being tested, don't cap the figure count
-    _limit = None if (TEST_MODE and TEST_DOC_FILTER) else (TEST_LIMIT if TEST_MODE else None)
-    extract_figure_context_for_doc(
+    _limit = (
+        None if (TEST_MODE and TEST_DOC_FILTER) else (TEST_LIMIT if TEST_MODE else None)
+    )
+    extract_figure_context(
         INPUT_NDJSON,
         PKL_DIR,
         OUTPUT_NDJSON,

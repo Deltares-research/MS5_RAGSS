@@ -884,6 +884,39 @@ def ask_llm_for_geological_data(
 
 
 # ---------------------------------------------------------------------------
+# Stability-model figure filter
+# ---------------------------------------------------------------------------
+# Mirrors the is_stability_model field logic in reannotate_vlm_prompt_v3.md.
+# Applied via caption + annotation text so no reannotation is required.
+_STABILITY_SOFTWARE = [
+    "d-stability", "d-geo stability", "plaxis", "msettle", "slope/w", "geo5",
+]
+_STABILITY_KEYWORDS = [
+    "sf=", "rc=", "gr=", "fs=", "stabiliteitsfactor",
+    "glijvlak", "slip circle", "failure arc",
+    "rekenwaarden", "ontwerpwaarden", "fem-model", "berekeningsmethode",
+]
+
+
+def _is_stability_figure(fig_info: dict) -> bool:
+    """Return True if caption/annotation text indicates a stability-model figure
+    (e.g. Plaxis, D-Stability output) that should be skipped."""
+    parts = [
+        fig_info.get("caption") or "",
+        fig_info.get("annotation") or "",
+        json.dumps(fig_info.get("annotation_json") or {}),
+    ]
+    text = " ".join(parts).lower()
+    for sw in _STABILITY_SOFTWARE:
+        if sw in text:
+            return True
+    for kw in _STABILITY_KEYWORDS:
+        if kw in text:
+            return True
+    return False
+
+
+# ---------------------------------------------------------------------------
 # Main pipeline
 # ---------------------------------------------------------------------------
 
@@ -930,6 +963,10 @@ def extract_figure_context(
                     break
                 counter += 1
                 print(f"[{counter}/{total}] {doc_name} / {fig_id}")
+
+                if _is_stability_figure(fig_info):
+                    print(f"  → Skipped: stability model figure (Plaxis/DStability/FEM)")
+                    continue
 
                 annotation_overrides = _load_annotation_sidecar(doc_name)
                 if annotation_overrides and fig_id in annotation_overrides:
@@ -992,7 +1029,9 @@ if __name__ == "__main__":
         print(f"Using Deltares Ollama ({LLM_MODEL})")
 
     # When a single document is being tested, don't cap the figure count
-    _limit = None if (TEST_MODE and TEST_DOC_FILTER) else (TEST_LIMIT if TEST_MODE else None)
+    _limit = (
+        None if (TEST_MODE and TEST_DOC_FILTER) else (TEST_LIMIT if TEST_MODE else None)
+    )
     extract_figure_context(
         INPUT_NDJSON,
         PKL_DIR,

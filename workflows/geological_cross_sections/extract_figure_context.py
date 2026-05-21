@@ -664,6 +664,7 @@ _CANDIDATE_PATTERNS = [
     r"\bCPT-?\d[A-Z0-9]{0,8}\b",  # CPT3, CPT-5
     r"\bS-?\d[A-Z0-9]{0,8}\b",  # S01, S-001 (digit required after prefix)
     r"\bDSS-?\d[A-Z0-9]{0,8}\b",  # DSS01, DSS-2
+    r"\DKMS-?\d[A-Z0-9]{0,8}\b",  # DKMS3, DKMS-3 (digit required after prefix)
     # Other tests
     r"\bSPT-?\d*[A-Z0-9]{0,8}\b",  # SPT, SPT3, SPT-2
     r"\bTX-?\d[A-Z0-9]{0,8}\b",  # TX01, TX-01
@@ -895,7 +896,7 @@ _STABILITY_SOFTWARE = [
     "msettle",
     "slope/w",
     "geo5",
-    "fem"
+    "fem",
 ]
 _STABILITY_KEYWORDS = [
     "sf=",
@@ -914,7 +915,7 @@ _STABILITY_KEYWORDS = [
     "bishop",
     "spencer",
     "janbu",
-    "safety factor",    
+    "safety factor",
 ]
 
 
@@ -935,11 +936,10 @@ def _is_stability_figure(fig_info: dict) -> bool:
             return True
     return False
 
+
 def extract_figure_context(doc_name, fig_id, fig_info, doc, llm):
     if _is_stability_figure(fig_info):
-        print(
-            f"  → Skipped: stability model figure (Plaxis/DStability/FEM)"
-        )
+        print(f"  → Skipped: stability model figure (Plaxis/DStability/FEM)")
         return None
     annotation_overrides = _load_annotation_sidecar(doc_name)
     if annotation_overrides and fig_id in annotation_overrides:
@@ -950,9 +950,7 @@ def extract_figure_context(doc_name, fig_id, fig_info, doc, llm):
     location, raw_location, loc_error = ask_llm_for_location(llm, evidence)
 
     print("  → LLM call 2/2: geological data ...")
-    geo_data, raw_geo, geo_error = ask_llm_for_geological_data(
-        llm, evidence
-    )
+    geo_data, raw_geo, geo_error = ask_llm_for_geological_data(llm, evidence)
     return {
         "doc": doc_name,
         "fig_id": fig_id,
@@ -965,9 +963,7 @@ def extract_figure_context(doc_name, fig_id, fig_info, doc, llm):
             "layer_1_annotation": evidence["layer_1_annotation"],
             "layer_2_citing_texts": evidence["layer_2_citing_texts"],
             "layer_3_proximity_texts": evidence["layer_3_proximity_texts"],
-            "layer_3_proximity_tables": evidence[
-                "layer_3_proximity_tables"
-            ],
+            "layer_3_proximity_tables": evidence["layer_3_proximity_tables"],
             "layer_4_location_texts": evidence["layer_4_location_texts"],
             "layer_4_location_tables": evidence["layer_4_location_tables"],
             "layer_4_data_texts": evidence["layer_4_data_texts"],
@@ -978,6 +974,8 @@ def extract_figure_context(doc_name, fig_id, fig_info, doc, llm):
         "llm_raw_geological_data": raw_geo,
         "source_fig_info": fig_info,
     }
+
+
 # ---------------------------------------------------------------------------
 # Main pipeline
 # ---------------------------------------------------------------------------
@@ -1025,8 +1023,8 @@ def extract_figure_context_for_doc(
                     break
                 counter += 1
                 print(f"[{counter}/{total}] {doc_name} / {fig_id}")
-                record = extract_figure_context(total, doc_name, fig_id, fig_info, doc, llm)
-                if record is None:  # limit reached or skipped figure
+                record = extract_figure_context(doc_name, fig_id, fig_info, doc, llm)
+                if record is None:  # stability figure skipped
                     continue
                 out_f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 out_f.flush()
@@ -1050,11 +1048,8 @@ if __name__ == "__main__":
         llm = DeltaresOllamaLLM(base_url=LLM_BASE_URL, model_name=LLM_MODEL)
         print(f"Using Deltares Ollama ({LLM_MODEL})")
 
-    # When a single document is being tested, don't cap the figure count
-    _limit = (
-        None if (TEST_MODE and TEST_DOC_FILTER) else (TEST_LIMIT if TEST_MODE else None)
-    )
-    extract_figure_context(
+    _limit = TEST_LIMIT if TEST_MODE else None
+    extract_figure_context_for_doc(
         INPUT_NDJSON,
         PKL_DIR,
         OUTPUT_NDJSON,

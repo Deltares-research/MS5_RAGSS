@@ -962,12 +962,14 @@ def extract_figure_context(doc_name, fig_id, fig_info, doc, llm, rag_stores=None
         print(f"  [sidecar annotation loaded for {fig_id}]")
     evidence = collect_evidence(doc, fig_id, annotation_overrides)
 
-    # Build a short query string for RAG retrieval (caption + filename are most informative).
+    # Build a short query string for RAG retrieval.
+    # Caption + VLM annotation give the richest semantic signal for the figure content.
     _rag_query = " ".join(
         filter(
             None,
             [
                 evidence.get("layer_1_caption", ""),
+                evidence.get("layer_1_annotation", ""),
                 evidence.get("layer_5_filename", ""),
             ],
         )

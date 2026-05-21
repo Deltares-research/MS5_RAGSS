@@ -883,12 +883,52 @@ def ask_llm_for_geological_data(
     return parsed, raw, error
 
 
+def extract_figure_context(doc_name, fig_id, fig_info, doc, llm):
+    annotation_overrides = _load_annotation_sidecar(doc_name)
+    if annotation_overrides and fig_id in annotation_overrides:
+        print(f"  [sidecar annotation loaded for {fig_id}]")
+    evidence = collect_evidence(doc, fig_id, annotation_overrides)
+
+    print("  → LLM call 1/2: geolocation ...")
+    location, raw_location, loc_error = ask_llm_for_location(llm, evidence)
+
+    print("  → LLM call 2/2: geological data ...")
+    geo_data, raw_geo, geo_error = ask_llm_for_geological_data(
+        llm, evidence
+    )
+
+    return {
+        "doc": doc_name,
+        "fig_id": fig_id,
+        "location": location,
+        "location_parse_error": loc_error,
+        "geological_data": geo_data,
+        "geological_data_parse_error": geo_error,
+        "evidence": {
+            "layer_1_caption": evidence["layer_1_caption"],
+            "layer_1_annotation": evidence["layer_1_annotation"],
+            "layer_2_citing_texts": evidence["layer_2_citing_texts"],
+            "layer_3_proximity_texts": evidence["layer_3_proximity_texts"],
+            "layer_3_proximity_tables": evidence[
+                "layer_3_proximity_tables"
+            ],
+            "layer_4_location_texts": evidence["layer_4_location_texts"],
+            "layer_4_location_tables": evidence["layer_4_location_tables"],
+            "layer_4_data_texts": evidence["layer_4_data_texts"],
+            "layer_4_data_tables": evidence["layer_4_data_tables"],
+            "layer_5_filename": evidence["layer_5_filename"],
+        },
+        "llm_raw_location": raw_location,
+        "llm_raw_geological_data": raw_geo,
+        "source_fig_info": fig_info,
+    }
+
 # ---------------------------------------------------------------------------
 # Main pipeline
 # ---------------------------------------------------------------------------
 
 
-def extract_figure_context(
+def extract_figure_context_for_doc(
     input_ndjson: str, pkl_dir: str, output_ndjson: str, llm, limit: int = None
 ):
     with open(input_ndjson, "r", encoding="utf-8") as f:
@@ -930,45 +970,9 @@ def extract_figure_context(
                     break
                 counter += 1
                 print(f"[{counter}/{total}] {doc_name} / {fig_id}")
-
-                annotation_overrides = _load_annotation_sidecar(doc_name)
-                if annotation_overrides and fig_id in annotation_overrides:
-                    print(f"  [sidecar annotation loaded for {fig_id}]")
-                evidence = collect_evidence(doc, fig_id, annotation_overrides)
-
-                print("  → LLM call 1/2: geolocation ...")
-                location, raw_location, loc_error = ask_llm_for_location(llm, evidence)
-
-                print("  → LLM call 2/2: geological data ...")
-                geo_data, raw_geo, geo_error = ask_llm_for_geological_data(
-                    llm, evidence
-                )
-
-                record = {
-                    "doc": doc_name,
-                    "fig_id": fig_id,
-                    "location": location,
-                    "location_parse_error": loc_error,
-                    "geological_data": geo_data,
-                    "geological_data_parse_error": geo_error,
-                    "evidence": {
-                        "layer_1_caption": evidence["layer_1_caption"],
-                        "layer_1_annotation": evidence["layer_1_annotation"],
-                        "layer_2_citing_texts": evidence["layer_2_citing_texts"],
-                        "layer_3_proximity_texts": evidence["layer_3_proximity_texts"],
-                        "layer_3_proximity_tables": evidence[
-                            "layer_3_proximity_tables"
-                        ],
-                        "layer_4_location_texts": evidence["layer_4_location_texts"],
-                        "layer_4_location_tables": evidence["layer_4_location_tables"],
-                        "layer_4_data_texts": evidence["layer_4_data_texts"],
-                        "layer_4_data_tables": evidence["layer_4_data_tables"],
-                        "layer_5_filename": evidence["layer_5_filename"],
-                    },
-                    "llm_raw_location": raw_location,
-                    "llm_raw_geological_data": raw_geo,
-                    "source_fig_info": fig_info,
-                }
+                record = extract_figure_context(total, doc_name, fig_id, fig_info, doc, llm)
+                if record["doc"] is None:  # limit reached
+                    break
                 out_f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 out_f.flush()
 
@@ -993,7 +997,7 @@ if __name__ == "__main__":
 
     # When a single document is being tested, don't cap the figure count
     _limit = None if (TEST_MODE and TEST_DOC_FILTER) else (TEST_LIMIT if TEST_MODE else None)
-    extract_figure_context(
+    extract_figure_context_for_doc(
         INPUT_NDJSON,
         PKL_DIR,
         OUTPUT_NDJSON,

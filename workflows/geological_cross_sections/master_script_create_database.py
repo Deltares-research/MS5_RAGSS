@@ -18,6 +18,7 @@ import pathlib
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
 from docling_extract_figures import extract_figures_from_document
 from collect_cross_section_figures import is_figure_a_cross_section
+from extract_figure_context import extract_figure_context
 try:
     from dino_geo_inference import (
         load_dino_geo_classifier,
@@ -110,6 +111,7 @@ if __name__ == "__main__":
                 )
                 if is_cross_section:
                     cross_section_figures[(doc_name, fig_id)] = fig_path
-                    # TODO: Add the extractor
+                    record = extract_figure_context(doc_name, fig_id, fig_info, data, llm)
+                    print(f"Extracted context for figure {fig_id} in document {doc_name}: {record}")
 
    

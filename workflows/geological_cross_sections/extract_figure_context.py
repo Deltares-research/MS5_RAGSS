@@ -54,6 +54,7 @@ from typing import List, Literal, Optional
 import urllib3
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
 from pydantic import BaseModel, Field, ValidationError
+from rag_store import RagStore, load_rag_stores, query_rag_stores
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -86,6 +87,26 @@ else:
     INPUT_NDJSON = r"P:\11212711-ragsms5\results\fab_subset\figures\cross_section_figures_granite_or_gate.ndjson"
     PKL_DIR = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
     _OUTPUT_BASE = r"P:\11212711-ragsms5\results\fab_subset\extractions\figure_context"
+
+# ---------------------------------------------------------------------------
+# RAG stores (optional — leave empty list to use evidence-only behaviour)
+# ---------------------------------------------------------------------------
+# Embedding model used by all FAISS stores (must match the model used to build them).
+EMBEDDING_MODEL_PATH = (
+    "/p/11212711-ragsms5/embedding_model"
+    if ON_CLUSTER
+    else r"P:\11212711-ragsms5\embedding_model"
+)
+# Add RagStore entries here to enable RAG context injection.
+# query_for options: "geolocation", "geo_data", or both.
+_VECTORSTORE_BASE = (
+    "/p/archivedprojects/11211476-ragss/vectorstores" if ON_CLUSTER
+    else r"P:\archivedprojects\11211476-ragss\vectorstores"
+)
+_RAG_STORE_CONFIGS: list[RagStore] = [
+    RagStore("dinoloket",  path=f"{_VECTORSTORE_BASE}/faiss_index_dinoloket",  query_for=("geo_data",)),
+    RagStore("geology_nl", path=f"{_VECTORSTORE_BASE}/faiss_index_geology_nl", query_for=("geo_data", "geolocation")),
+]
 
 # ---------------------------------------------------------------------------
 # Annotation sidecar — set to a directory of per-document JSON files to
@@ -610,7 +631,7 @@ def collect_evidence(
 # ---------------------------------------------------------------------------
 
 
-def build_location_prompt(evidence: dict) -> str:
+def build_location_prompt(evidence: dict, rag_context: str = "") -> str:
     """Format evidence for the geolocation LLM call.
 
     Includes all layers. Tables from L3 (proximity) and L4 (location sections)
@@ -649,6 +670,8 @@ def build_location_prompt(evidence: dict) -> str:
     for i, tbl in enumerate(evidence["layer_4_location_tables"], 1):
         sections.append(f"[L4 - Location table {i}]\n{tbl}")
     sections.append(f"[L5 - Document filename]\n{evidence['layer_5_filename']}")
+    if rag_context:
+        sections.append("[REFERENCE CONTEXT from knowledge base]\n" + rag_context)
     return "\n\n".join(sections)
 
 
@@ -731,7 +754,7 @@ def _extract_candidate_ids(evidence: dict) -> list[str]:
     return sorted(candidates)
 
 
-def build_geological_data_prompt(evidence: dict) -> str:
+def build_geological_data_prompt(evidence: dict, rag_context: str = "") -> str:
     """Format evidence for the geological data extraction LLM call.
 
     Emphasises L1 text_in_plot, L3/L4 tables, and prepends regex candidates.
@@ -798,6 +821,8 @@ def build_geological_data_prompt(evidence: dict) -> str:
         sections.append(
             "[REGEX CANDIDATES - verify each one]\n" + ", ".join(candidates)
         )
+    if rag_context:
+        sections.append("[FORMATION REFERENCE from knowledge base]\n" + rag_context)
 
     return "\n\n".join(sections)
 
@@ -853,7 +878,9 @@ def _parse_llm_json(raw: str, schema_class) -> tuple[dict | None, str | None]:
         return None, "No JSON object found in LLM response"
 
 
-def ask_llm_for_location(llm, evidence: dict) -> tuple[dict | None, str, str | None]:
+def ask_llm_for_location(
+    llm, evidence: dict, rag_context: str = ""
+) -> tuple[dict | None, str, str | None]:
     """Ask the LLM to geolocate the figure.
 
     Returns ``(parsed_result, raw_response, parse_error)``.
@@ -862,7 +889,7 @@ def ask_llm_for_location(llm, evidence: dict) -> tuple[dict | None, str, str | N
     raw = _call_llm(
         llm,
         _LOCATION_PROMPT,
-        "Evidence from document:\n\n" + build_location_prompt(evidence),
+        "Evidence from document:\n\n" + build_location_prompt(evidence, rag_context),
     )
     parsed, error = _parse_llm_json(raw, GeoLocationResult)
     if error:
@@ -871,7 +898,7 @@ def ask_llm_for_location(llm, evidence: dict) -> tuple[dict | None, str, str | N
 
 
 def ask_llm_for_geological_data(
-    llm, evidence: dict
+    llm, evidence: dict, rag_context: str = ""
 ) -> tuple[dict | None, str, str | None]:
     """Ask the LLM to extract geological investigation data for the figure.
 
@@ -881,7 +908,8 @@ def ask_llm_for_geological_data(
     raw = _call_llm(
         llm,
         _GEOLOGICAL_DATA_PROMPT,
-        "Evidence from document:\n\n" + build_geological_data_prompt(evidence),
+        "Evidence from document:\n\n"
+        + build_geological_data_prompt(evidence, rag_context),
     )
     parsed, error = _parse_llm_json(raw, GeologicalData)
     if error:
@@ -916,7 +944,7 @@ def _is_stability_figure(fig_info: dict) -> bool:
     return False
 
 
-def extract_figure_context(doc_name, fig_id, fig_info, doc, llm):
+def extract_figure_context(doc_name, fig_id, fig_info, doc, llm, rag_stores=None):
     if _is_stability_figure(fig_info):
         print(f"  → Skipped: stability model figure (Plaxis/DStability/FEM)")
         return None
@@ -925,11 +953,28 @@ def extract_figure_context(doc_name, fig_id, fig_info, doc, llm):
         print(f"  [sidecar annotation loaded for {fig_id}]")
     evidence = collect_evidence(doc, fig_id, annotation_overrides)
 
+    # Build a short query string for RAG retrieval (caption + filename are most informative).
+    _rag_query = " ".join(
+        filter(
+            None,
+            [
+                evidence.get("layer_1_caption", ""),
+                evidence.get("layer_5_filename", ""),
+            ],
+        )
+    )
+    rag_loc = query_rag_stores(rag_stores or [], _rag_query, "geolocation")
+    rag_data = query_rag_stores(rag_stores or [], _rag_query, "geo_data")
+
     print("  → LLM call 1/2: geolocation ...")
-    location, raw_location, loc_error = ask_llm_for_location(llm, evidence)
+    location, raw_location, loc_error = ask_llm_for_location(
+        llm, evidence, rag_context=rag_loc
+    )
 
     print("  → LLM call 2/2: geological data ...")
-    geo_data, raw_geo, geo_error = ask_llm_for_geological_data(llm, evidence)
+    geo_data, raw_geo, geo_error = ask_llm_for_geological_data(
+        llm, evidence, rag_context=rag_data
+    )
     return {
         "doc": doc_name,
         "fig_id": fig_id,
@@ -961,7 +1006,12 @@ def extract_figure_context(doc_name, fig_id, fig_info, doc, llm):
 
 
 def extract_figure_context_for_doc(
-    input_ndjson: str, pkl_dir: str, output_ndjson: str, llm, limit: int = None
+    input_ndjson: str,
+    pkl_dir: str,
+    output_ndjson: str,
+    llm,
+    limit: int = None,
+    rag_stores: list = None,
 ):
     with open(input_ndjson, "r", encoding="utf-8") as f:
         data = [json.loads(line) for line in f]
@@ -1002,7 +1052,9 @@ def extract_figure_context_for_doc(
                     break
                 counter += 1
                 print(f"[{counter}/{total}] {doc_name} / {fig_id}")
-                record = extract_figure_context(doc_name, fig_id, fig_info, doc, llm)
+                record = extract_figure_context(
+                    doc_name, fig_id, fig_info, doc, llm, rag_stores=rag_stores
+                )
                 if record is None:  # stability figure skipped
                     continue
                 out_f.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -1028,10 +1080,12 @@ if __name__ == "__main__":
         print(f"Using Deltares Ollama ({LLM_MODEL})")
 
     _limit = TEST_LIMIT if TEST_MODE else None
+    _rag_stores = load_rag_stores(_RAG_STORE_CONFIGS, EMBEDDING_MODEL_PATH)
     extract_figure_context_for_doc(
         INPUT_NDJSON,
         PKL_DIR,
         OUTPUT_NDJSON,
         llm,
         limit=_limit,
+        rag_stores=_rag_stores,
     )

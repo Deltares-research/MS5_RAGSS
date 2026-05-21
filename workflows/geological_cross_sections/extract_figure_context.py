@@ -7,9 +7,14 @@ layers and make two focused LLM calls per figure:
   1. Geolocation        → GeoLocationResult  (where is this cross-section?)
   2. Geological data    → GeologicalData      (what boreholes/CPTs are referenced?)
 
+Stability filter
+────────────────
+  Figures whose caption or annotation contains stability-analysis keywords
+  (e.g. Plaxis, D-Stability, SF=, glijvlak) are skipped and return None.
+
 Layer structure
 ───────────────
-  L1 — Figure caption + VLM annotation.
+  L1 — Figure caption + VLM annotation (can be overridden via ANNOTATION_DIR).
   L2 — Paragraphs anywhere in the document that explicitly cite this figure
          by number or name (e.g. "zie Figuur 3.2", "see Figure 3").
   L3 — ±5 paragraphs immediately surrounding the figure in document reading
@@ -889,34 +894,8 @@ def ask_llm_for_geological_data(
 # ---------------------------------------------------------------------------
 # Mirrors the is_stability_model field logic in reannotate_vlm_prompt_v3.md.
 # Applied via caption + annotation text so no reannotation is required.
-_STABILITY_SOFTWARE = [
-    "d-stability",
-    "d-geo stability",
-    "plaxis",
-    "msettle",
-    "slope/w",
-    "geo5",
-    "fem",
-]
-_STABILITY_KEYWORDS = [
-    "sf=",
-    "rc=",
-    "gr=",
-    "fs=",
-    "stabiliteitsfactor",
-    "glijvlak",
-    "slip circle",
-    "failure",
-    "rekenwaarden",
-    "ontwerpwaarden",
-    "fem-model",
-    "berekeningsmethode",
-    "upliftvan",
-    "bishop",
-    "spencer",
-    "janbu",
-    "safety factor",
-]
+_STABILITY_SOFTWARE = _load_keywords("stability_software.txt")
+_STABILITY_KEYWORDS = _load_keywords("stability_keywords.txt")
 
 
 def _is_stability_figure(fig_info: dict) -> bool:

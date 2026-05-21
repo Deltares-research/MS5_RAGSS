@@ -100,12 +100,21 @@ EMBEDDING_MODEL_PATH = (
 # Add RagStore entries here to enable RAG context injection.
 # query_for options: "geolocation", "geo_data", or both.
 _VECTORSTORE_BASE = (
-    "/p/archivedprojects/11211476-ragss/vectorstores" if ON_CLUSTER
+    "/p/archivedprojects/11211476-ragss/vectorstores"
+    if ON_CLUSTER
     else r"P:\archivedprojects\11211476-ragss\vectorstores"
 )
 _RAG_STORE_CONFIGS: list[RagStore] = [
-    RagStore("dinoloket",  path=f"{_VECTORSTORE_BASE}/faiss_index_dinoloket",  query_for=("geo_data",)),
-    RagStore("geology_nl", path=f"{_VECTORSTORE_BASE}/faiss_index_geology_nl", query_for=("geo_data", "geolocation")),
+    RagStore(
+        "dinoloket",
+        path=f"{_VECTORSTORE_BASE}/faiss_index_dinoloket",
+        query_for=("geo_data",),
+    ),
+    RagStore(
+        "geology_nl",
+        path=f"{_VECTORSTORE_BASE}/faiss_index_geology_nl",
+        query_for=("geo_data", "geolocation"),
+    ),
 ]
 
 # ---------------------------------------------------------------------------

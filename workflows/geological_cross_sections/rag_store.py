@@ -90,11 +90,15 @@ def load_rag_stores(
         return []
 
     print(f"Loading embedding model from {embedding_model_path} ...")
-    embeddings = HuggingFaceEmbeddings(
-        model_name=embedding_model_path,
-        model_kwargs={"device": "cpu"},
-        encode_kwargs={"normalize_embeddings": True},
-    )
+    try:
+        embeddings = HuggingFaceEmbeddings(
+            model_name=embedding_model_path,
+            model_kwargs={"device": "cpu"},
+            encode_kwargs={"normalize_embeddings": True},
+        )
+    except Exception as exc:
+        print(f"Warning: could not load embedding model — RAG stores disabled. ({exc})")
+        return []
     loaded = []
     for store in stores:
         try:

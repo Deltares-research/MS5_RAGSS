@@ -7,7 +7,7 @@ pytest==7.4.2
 pytest-cov>=6.0
 tox>=4.23
 mypy>=1.13
-d-geolib-plus
+d-geolib-plus @ git+https://github.com/Deltares/GEOLib-Plus.git
 
 # Linting & formatting
 pre-commit==3.6.2

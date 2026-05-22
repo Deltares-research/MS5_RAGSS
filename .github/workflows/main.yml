@@ -21,17 +21,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            python-version: '3.11'
-            tox-env: py311
-          - os: ubuntu-latest
             python-version: '3.12'
             tox-env: py312
           - os: ubuntu-latest
             python-version: '3.13'
             tox-env: py313
-          - os: windows-latest
-            python-version: '3.11'
-            tox-env: py311
           - os: windows-latest
             python-version: '3.12'
             tox-env: py312

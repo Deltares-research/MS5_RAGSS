@@ -9,7 +9,7 @@ pytest-mock>=3.14
 tox>=4.23
 mypy>=1.13
 d-geolib-plus @ git+https://github.com/Deltares/GEOLib-Plus.git
-
+geost>=0.5.0
 # Linting & formatting
 pre-commit==3.6.2
 yapf==0.43.0

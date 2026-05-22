@@ -679,6 +679,8 @@ def build_location_prompt(evidence: dict, rag_context: str = "") -> str:
     for i, tbl in enumerate(evidence["layer_4_location_tables"], 1):
         sections.append(f"[L4 - Location table {i}]\n{tbl}")
     sections.append(f"[L5 - Document filename]\n{evidence['layer_5_filename']}")
+    # RAG context (if any) is appended at the end with a clear label, so the model
+    # can use it if relevant but won't get confused about which layer it came from.
     if rag_context:
         sections.append("[REFERENCE CONTEXT from knowledge base]\n" + rag_context)
     return "\n\n".join(sections)
@@ -830,6 +832,9 @@ def build_geological_data_prompt(evidence: dict, rag_context: str = "") -> str:
         sections.append(
             "[REGEX CANDIDATES - verify each one]\n" + ", ".join(candidates)
         )
+    
+    # RAG context (if any) is appended at the end with a clear label, so the model
+    # can use it if relevant but won't get confused about which layer it came from.
     if rag_context:
         sections.append("[FORMATION REFERENCE from knowledge base]\n" + rag_context)
 

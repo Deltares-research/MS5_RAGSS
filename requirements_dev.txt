@@ -1,17 +1,18 @@
 # Git-hosted dependencies
-GeoDataReader @ git+https://github.com/PlatypusBytes/GeoDataReader.git
-
+GeoDataReader @ https://github.com/PlatypusBytes/GeoDataReader/archive/refs/heads/master.tar.gz
 # Testing
 pytest==7.4.2
 pytest-cov>=6.0
 tox>=4.23
 mypy>=1.13
+d-geolib-plus>=0.1.0
 
 # Linting & formatting
 pre-commit==3.6.2
 yapf==0.43.0
 flake8==7.0.0
-
+langchain-text-splitters==0.3.11
+langchain-community==0.3.31
 # Docs
 Sphinx==7.4.7
 sphinx-rtd-theme==3.0.2

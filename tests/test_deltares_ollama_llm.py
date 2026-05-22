@@ -1,7 +1,17 @@
 import os
 
 import pytest
-from langchain.schema import HumanMessage, SystemMessage
+try:
+    from langchain.messages import (
+            HumanMessage,
+            SystemMessage
+    )
+except ImportError:
+    # For older versions of langchain, these were in langchain_core.schema
+    from langchain.schema import (
+        HumanMessage,
+        SystemMessage,
+    )
 
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM, Metadata
 

@@ -2,7 +2,6 @@ import asyncio
 from uuid import uuid4
 
 import pandas as pd
-from geost.base import LayeredData
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_core.documents import Document
 from tqdm import tqdm

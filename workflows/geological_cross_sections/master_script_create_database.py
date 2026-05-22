@@ -60,6 +60,7 @@ def set_up_dino():
 if __name__ == "__main__":
     # Set up global resources
     directory_docling_pkls = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
+    OUTPUT_NDJSON = pathlib.Path(directory_docling_pkls) / "cross_sections_database.ndjson"
     LOGGING = True
     PLOTTING = False
     # DINO threshold used in __main__ and exposed here for clarity.
@@ -71,10 +72,11 @@ if __name__ == "__main__":
     llm = set_up_LLM()
     dino_bundle = set_up_dino()
     # Initialize storage values
-    
+
     cross_section_figures = {}
     len_pkl_files = len(pkl_files)
     counter = 0
+    ndjson_file = OUTPUT_NDJSON.open("w", encoding="utf-8")
     for pkl_file in pkl_files:
         doc_figures = {}
         with open(pkl_file, "rb") as f:
@@ -113,5 +115,14 @@ if __name__ == "__main__":
                     cross_section_figures[(doc_name, fig_id)] = fig_path
                     record = extract_figure_context(doc_name, fig_id, fig_info, data, llm)
                     print(f"Extracted context for figure {fig_id} in document {doc_name}: {record}")
+                    entry = {
+                        "doc_name": doc_name,
+                        "fig_id": fig_id,
+                        "fig_path": str(fig_path),
+                        **({} if record is None else record),
+                    }
+                    ndjson_file.write(json.dumps(entry) + "\n")
+                    ndjson_file.flush()
 
-   
+    ndjson_file.close()
+    print(f"Saved {len(cross_section_figures)} cross-section records to {OUTPUT_NDJSON}")

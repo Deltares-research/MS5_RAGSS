@@ -41,6 +41,9 @@ jobs:
     steps:
       - name: Check out repo
         uses: actions/checkout@v4
+      - name: Enable Git long paths on Windows
+        if: runner.os == 'Windows'
+        run: git config --system core.longpaths true
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:

@@ -1,0 +1,46 @@
+# Keywords that indicate a stability-model figure (not a geological cross-section).
+# Matched case-insensitively as substrings against caption + annotation text.
+# Add one keyword per line.
+
+# --- Stability output indicators ---
+sf=
+rc=
+gr=
+fs=
+safety factor
+factor of safety
+
+# --- Dutch stability terms ---
+stabiliteitsfactor
+veiligheidsfactor
+glijvlak
+glijcirkel
+stabiliteitsprofiel
+stabiliteitsberekening
+macrostabiliteit
+microstabiliteit
+schuifsterkte
+upliftvan
+
+# --- English stability analysis terms ---
+slip circle
+slip surface
+failure arc
+failure surface
+failure point
+limit equilibrium
+tension cut-off
+plastic point
+finite element
+fem-model
+mohr-coulomb
+
+# --- Limit equilibrium method names ---
+bishop
+spencer
+janbu
+
+# --- Dutch calculation terms ---
+rekenwaarden
+ontwerpwaarden
+berekeningsmethode

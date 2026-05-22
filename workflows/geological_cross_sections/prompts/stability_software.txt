@@ -1,0 +1,8 @@
+# Software names whose output figures should be skipped.
+# Add one name per line (case-insensitive).
+d-stability
+d-geo stability
+plaxis
+msettle
+slope/w
+geo5

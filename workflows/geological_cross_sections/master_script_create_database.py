@@ -19,6 +19,7 @@ from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
 from docling_extract_figures import extract_figures_from_document
 from collect_cross_section_figures import is_figure_a_cross_section
 from extract_figure_context import extract_figure_context
+from data_extractor import extract_data_layered_approach
 try:
     from dino_geo_inference import (
         load_dino_geo_classifier,
@@ -77,7 +78,7 @@ if __name__ == "__main__":
     len_pkl_files = len(pkl_files)
     counter = 0
     ndjson_file = OUTPUT_NDJSON.open("w", encoding="utf-8")
-    for pkl_file in pkl_files:
+    for pkl_file in [pkl_files[26]]:
         doc_figures = {}
         with open(pkl_file, "rb") as f:
             data = pickle.load(f)
@@ -114,12 +115,14 @@ if __name__ == "__main__":
                 if is_cross_section:
                     cross_section_figures[(doc_name, fig_id)] = fig_path
                     record = extract_figure_context(doc_name, fig_id, fig_info, data, llm)
+                    data_geo = extract_data_layered_approach(record, output_dir="extracted_data", radius_distance=0.25, plot=False, copy=False)
                     print(f"Extracted context for figure {fig_id} in document {doc_name}: {record}")
                     entry = {
                         "doc_name": doc_name,
                         "fig_id": fig_id,
                         "fig_path": str(fig_path),
                         **({} if record is None else record),
+                        "extracted_data": data_geo
                     }
                     ndjson_file.write(json.dumps(entry) + "\n")
                     ndjson_file.flush()

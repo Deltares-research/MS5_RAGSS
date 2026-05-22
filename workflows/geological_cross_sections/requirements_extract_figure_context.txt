@@ -9,9 +9,6 @@
 #
 # Then install the two internal packages separately:
 #   pip install -e /path/to/MS5_RAGSS        # for ms5_ragss + DeltaresOllamaLLM
-#   pip install dllmforge                    # for LangchainAPI (Azure path only)
-#     — if dllmforge is not available, set LLM_PROVIDER = "qwen3.5" or "ollama"
-#       and dllmforge is not needed at all.
 
 # ---------------------------------------------------------------------------
 # Core HTTP

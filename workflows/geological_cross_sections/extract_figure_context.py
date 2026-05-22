@@ -143,13 +143,6 @@ ANNOTATION_DIR = None  # type: str | None
 _RUN_ID = datetime.now().strftime("%Y%m%d_%H%M%S")
 OUTPUT_NDJSON = f"{_OUTPUT_BASE}_{_RUN_ID}.ndjson"
 
-# ---------------------------------------------------------------------------
-# LLM config
-# ---------------------------------------------------------------------------
-# Set LLM_PROVIDER to one of:
-#   "azure"   — Azure OpenAI (GPT-4o) via dllmforge
-#   "ollama"  — Deltares Ollama with LLM_MODEL (default: llama3.3:latest)
-#   "qwen3.5" — Deltares Ollama with qwen3.x:latest (faster, smaller model)
 LLM_PROVIDER = "qwen3.5"  # "azure" | "ollama" | "qwen3.5"
 
 if ON_CLUSTER:
@@ -860,23 +853,13 @@ def build_geological_data_prompt(evidence: dict, rag_context: str = "") -> str:
 
 def _call_llm(llm, system_prompt: str, user_content: str) -> str:
     """Make a single LLM call and return the raw response string."""
-    if LLM_PROVIDER == "azure":
-        response = llm.chat_completion(
-            [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_content},
-            ]
-        )
-        return response["response"]
-    else:  # ollama or qwen3.5 — both use DeltaresOllamaLLM
-
-        response = llm._generate(
-            [
-                SystemMessage(content=system_prompt),
-                HumanMessage(content=user_content),
-            ]
-        )
-        return response.generations[0].message.content
+    response = llm._generate(
+        [
+            SystemMessage(content=system_prompt),
+            HumanMessage(content=user_content),
+        ]
+    )
+    return response.generations[0].message.content
 
 
 def _parse_llm_json(raw: str, schema_class) -> tuple[dict | None, str | None]:
@@ -1094,18 +1077,8 @@ if __name__ == "__main__":
     print(f"Environment: {'CLUSTER (Linux)' if ON_CLUSTER else 'LOCAL (Windows)'}")
     print(f"LLM endpoint: {LLM_BASE_URL}")
     print(f"TEST_MODE: {TEST_MODE}")
-    if LLM_PROVIDER == "azure":
-        from dllmforge.langchain_api import LangchainAPI
-
-        llm = LangchainAPI(model_provider="azure-openai")
-        print("Using Azure OpenAI (GPT-4o)")
-    elif LLM_PROVIDER == "qwen3.5":
-        llm = DeltaresOllamaLLM(base_url=LLM_BASE_URL, model_name=LLM_MODEL_QWEN35)
-        print(f"Using Deltares Ollama ({LLM_MODEL_QWEN35})")
-    else:  # "ollama"
-        llm = DeltaresOllamaLLM(base_url=LLM_BASE_URL, model_name=LLM_MODEL)
-        print(f"Using Deltares Ollama ({LLM_MODEL})")
-
+    llm = DeltaresOllamaLLM(base_url=LLM_BASE_URL, model_name=LLM_MODEL_QWEN35)
+    print(f"Using Deltares Ollama ({LLM_PROVIDER})")
     _limit = TEST_LIMIT if TEST_MODE else None
     _rag_stores = load_rag_stores(_RAG_STORE_CONFIGS, EMBEDDING_MODEL_PATH)
     extract_figure_context_for_doc(

@@ -20,7 +20,17 @@ try:
 except ImportError:
     _DINO_AVAILABLE = False
 from prompts.cross_section_prompts import CROSS_SECTION_PROMPT
-
+try:
+    from langchain.messages import (
+            HumanMessage,
+            SystemMessage
+    )
+except ImportError:
+    # For older versions of langchain, these were in langchain_core.schema
+    from langchain.schema import (
+        HumanMessage,
+        SystemMessage,
+    )
 
 requests.packages.urllib3.disable_warnings(InsecureRequestWarning)
 
@@ -45,8 +55,6 @@ def ask_the_llm(llm, question):
         return response["response"]
     else:
         # DeltaresOllamaLLM (LangChain BaseChatModel)
-        from langchain.schema import HumanMessage, SystemMessage
-
         lc_messages = [SystemMessage(content=system), HumanMessage(content=question)]
         response = llm._generate(lc_messages)
         return response.generations[0].message.content

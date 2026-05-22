@@ -50,6 +50,18 @@ import urllib3
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
 from pydantic import BaseModel, Field, ValidationError
 
+try:
+    from langchain.messages import (
+            HumanMessage,
+            SystemMessage
+    )
+except ImportError:
+    # For older versions of langchain, these were in langchain_core.schema
+    from langchain.schema import (
+        HumanMessage,
+        SystemMessage,
+    )
+
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 # ---------------------------------------------------------------------------
@@ -812,7 +824,6 @@ def _call_llm(llm, system_prompt: str, user_content: str) -> str:
         )
         return response["response"]
     else:  # ollama or qwen3.5 — both use DeltaresOllamaLLM
-        from langchain.schema import HumanMessage, SystemMessage
 
         response = llm._generate(
             [

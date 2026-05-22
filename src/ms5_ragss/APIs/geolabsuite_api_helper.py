@@ -1,5 +1,6 @@
 import json
 import os
+from pathlib import Path
 import shutil
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
@@ -13,6 +14,7 @@ urllib3.disable_warnings()
 
 @dataclass
 class GeolabSuiteApi:
+    token: Optional[str] # JWT token for authentication always required
     host: str = "geolab.avi.directory.intra"
     port: Optional[int] = 0
     protocol: str = "https"
@@ -23,58 +25,71 @@ class GeolabSuiteApi:
         _response = os.system(f"ping {_flag} 1 {self.host}")
         if not _response == 0:
             raise RuntimeError(f"Server {self.host} is not reachable")
-
-    @property
-    def base_route(self) -> str:
-        # Replace this route with your local address
-        # or our test/production server
-        _route = f"{self.protocol}://{self.host}"
-        if self.port:
-            _route += f":{self.port}"
-        return _route
-
-    @property
-    def api_route(self) -> str:
-        return f"{self.base_route}/api"
-
-    @property
-    def version(self) -> requests.Response:
-        return requests.get(f"{self.base_route}", verify=False)
-
-    def get_metadata(
-        self, endpoint: str, params: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, Any]:
-        """Fetch data from the API for a given endpoint."""
-        url = f"{self.api_route}/{endpoint}"
+    
+    def check_authentication(self) -> bool:
+        """Check if the provided token is valid by making a test request."""
         try:
-            response = requests.get(url, params=params, verify=False)
-            response.raise_for_status()
-            text = response.text
-            if text.startswith("{") or text.startswith("["):
-                return json.loads(text)
-            else:
-                raise ValueError(f"Unexpected response format: {text}")
+            response = requests.get(f"{self.protocol}://{self.host}/api/Auth/{self.token}", verify=False)
+            return response.status_code == 200
         except requests.RequestException as e:
-            raise RuntimeError(f"Error fetching data from {url}: {e}")
+            print(f"Authentication check failed: {e}")
+            return False
 
-    def files_from_metadata(
-        self, metadata: List[Dict[str, Any]], output_folder: str
-    ) -> Dict[str, str]:
-        """Extract file names from metadata."""
-        files = {}
-        for item in metadata:
-            filename = item.get("measurementFileName")
-            if filename:
-                fullpath = filename.get("fullPath")
-                if fullpath:
-                    file_url = f"{fullpath}"
-                    # copy paste using the file name
-                    file_name = os.path.basename(file_url)
-                    file_path = os.path.join(output_folder, file_name)
-                    files[file_name] = file_path
-                    copied_file = shutil.copy2(file_url, file_path)
-                    if not copied_file:
-                        raise RuntimeError(
-                            f"Failed to copy file from {file_url} to {file_path}"
-                        )
-        return files
+    def get_geo_data(self, param: dict) -> Dict[str, Any]:
+        """Get geological data for a given project number."""
+        try:
+            response = requests.get(f"{self.protocol}://{self.host}/api/GeoData/", param, verify=False)
+            response.raise_for_status()
+            return response.json()
+        except requests.RequestException as e:
+            print(f"Failed to get geological data : {e}")
+            return {}
+    
+    def _save_file_from_response(self, response: requests.Response, output_dir: str) -> List[str]:
+        # name of the file 
+        filename = response.url.split("fileName=")[-1]
+        output_path = Path(output_dir) / filename
+        with open(output_path, "wb") as f:
+            f.write(response.content)
+        return [str(output_path)]    
+    
+    def download_geo_file(self, params: dict, output_dir: str) -> List[str]:
+        """Download geological files based on provided parameters."""
+        try:
+            headers = {"Authorization": f"Bearer {self.token}"} if self.token else {}
+            response = requests.get(f"{self.protocol}://{self.host}/api/Download/", params, headers=headers, verify=False, stream=True)
+            response.raise_for_status()
+            return self._save_file_from_response(response, output_dir)
+        except requests.RequestException as e:
+            print(f"Failed to download geological files for params: {params}: {e}")
+            return []
+
+def download_files_from_project(token, output_dir, project_number="1208254", copy=True):
+    api = GeolabSuiteApi(token=token)
+    if api.check_authentication():
+        print("Authentication successful!")
+    else:
+        print("Authentication failed.")
+    # now let's get some data
+    param = {"ProjectNumber": project_number, "IncludeConfidentialData": True, "Phase": "Report GEF "}
+    data = api.get_geo_data(param)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         
+    files_downloaded = []
+    for item in data:
+        filename = item['experimentFile']['relativePath']
+        param_file = {'fileName': filename}
+        if copy:
+            api.download_geo_file(param_file, output_dir=output_dir)
+        files_downloaded.append(filename)
+    return files_downloaded, data
+
+
+if __name__ == "__main__":
+    # Example usage
+    token = os.getenv("TOKEN_GEOLAB")
+    output_dir = "downloads"
+    # create output directory if it doesn't exist
+    os.makedirs(output_dir, exist_ok=True)
+    download_files_from_project(token, output_dir)
+    
+
+

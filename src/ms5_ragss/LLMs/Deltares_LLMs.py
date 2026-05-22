@@ -3,15 +3,23 @@ from typing import Any, List, Optional
 
 import requests
 from langchain.chat_models.base import BaseChatModel
-from langchain.schema import (
-    AIMessage,
-    ChatGeneration,
-    ChatResult,
-    HumanMessage,
-    SystemMessage,
-)
+try:
+    from langchain.messages import (
+            AIMessage,
+            HumanMessage,
+            SystemMessage
+    )
+    from langchain_core.outputs import ChatGeneration, ChatResult
+except ImportError:
+    # For older versions of langchain, these were in langchain_core.schema
+    from langchain.schema import (
+        AIMessage,
+        ChatGeneration,
+        ChatResult,
+        HumanMessage,
+        SystemMessage,
+    )
 from pydantic import BaseModel
-
 
 class Metadata(BaseModel):
     context_window: int = 4096

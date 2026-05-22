@@ -1,5 +1,5 @@
 # Git-hosted dependencies
-GeoDataReader @ https://github.com/PlatypusBytes/GeoDataReader/archive/refs/heads/master.tar.gz
+GeoDataReader @ git+https://github.com/PlatypusBytes/GeoDataReader.git@
 # Testing
 pytest==7.4.2
 pytest-cov>=6.0

@@ -161,16 +161,22 @@ def set_up_dino():
 
 if __name__ == "__main__":
     print(f"Environment: {'CLUSTER (Linux)' if ON_CLUSTER else 'LOCAL (Windows)'}")
+    print(f"LLM endpoint: {LLM_BASE_URL}")
+    print(f"LLM provider: {LLM_PROVIDER}")
+    print(f"PKL_DIR: {PKL_DIR}")
+    print(f"OUTPUT_DIR: {OUTPUT_DIR}")
     print(f"TEST_MODE: {TEST_MODE}")
 
     pathlib.Path(OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
     _run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
     OUTPUT_PICKLE = pathlib.Path(OUTPUT_DIR) / f"cross_sections_database_{_run_id}.pkl"
+    print(f"Output pickle: {OUTPUT_PICKLE}")
 
     LOGGING  = True
     PLOTTING = False
 
     pkl_files = sorted(pathlib.Path(PKL_DIR).glob("*.pkl"))
+    print(f"Found {len(pkl_files)} PKL files in {PKL_DIR}")
 
     # Restrict to a single file in test / local mode
     if TEST_DOC_INDEX is not None:
@@ -178,10 +184,15 @@ if __name__ == "__main__":
         print(f"Test mode: processing only pkl_files[{TEST_DOC_INDEX}] = {pkl_files_to_process[0].name}")
     else:
         pkl_files_to_process = pkl_files
+        print(f"Full run: processing {len(pkl_files_to_process)} documents")
 
+    print("Setting up LLM ...")
     llm         = set_up_llm()
+    print("Setting up DINO classifier ...")
     dino_bundle = set_up_dino()
+    print("Loading embedding model and RAG stores ...")
     rag_stores  = load_rag_stores(_RAG_STORE_CONFIGS, EMBEDDING_MODEL_PATH)
+    print("All models loaded. Starting pipeline.")
 
     cross_section_figures = {}
     total_docs_saved = 0
@@ -226,9 +237,11 @@ if __name__ == "__main__":
                 )
                 if is_cross_section:
                     cross_section_figures[(doc_name, fig_id)] = fig_path
+                    print(f"  → ACCEPTED cross-section: {fig_id}. Extracting context ...")
                     last_record = extract_figure_context(doc_name, fig_id, fig_info, data, llm, rag_stores=rag_stores)
+                    print(f"  → Extracting BRO data ...")
                     data_geo = extract_data_bro(last_record, radius_distance=0.25, plot=False)
-                    print(f"Extracted context for figure {fig_id} in document {doc_name}: {last_record}")
+                    print(f"  → Done: {fig_id} | location={last_record.get('location') if last_record else 'N/A'}")
                     doc_cross_section_figures.append({
                         "fig_id": fig_id,
                         "fig_path": str(fig_path),
@@ -245,5 +258,6 @@ if __name__ == "__main__":
                 }
             with open(OUTPUT_PICKLE, "ab") as f:
                 pickle.dump(doc_entry, f)
+            print(f"  → Saved record for {doc_name} to {OUTPUT_PICKLE}")
             total_docs_saved += 1
-    print(f"Saved {total_docs_saved} document records ({len(cross_section_figures)} figures total) to {OUTPUT_PICKLE}")
+    print(f"\nDone. {total_docs_saved} document records ({len(cross_section_figures)} figures total) → {OUTPUT_PICKLE}")

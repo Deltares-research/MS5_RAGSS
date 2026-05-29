@@ -163,13 +163,11 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
     return results, name, centroid, metadata
 
 
-def extract_data_layered_approach(data_cross_sections, output_dir, radius_distance=0.25, plot=False, copy=True):
-    # Layer 1: GeolabSuiteApi
+def extract_data_project_file(data_cross_sections, output_dir, copy=True):
     token = os.environ['TOKEN_GEOLAB']
     project_number = data_cross_sections['doc'][:7]  # Assuming the project number is the first 7 characters of the doc ID
     data = {
-        "project": {},
-        "cross_section": []
+        "project": {}
     }
     files_downloaded, metadata = download_files_from_project(token, output_dir, project_number, copy=copy)
     expiriment_types = set([p["experimentType"] for p in metadata])
@@ -181,25 +179,21 @@ def extract_data_layered_approach(data_cross_sections, output_dir, radius_distan
             "file": file_loc,
             "metadata": meta
         })
-    print(f"Using layer 1: GeolabSuiteApi - Downloaded files: {len(files_downloaded)} for project {project_number} for experiment types: {expiriment_types}")
+    return data
+
+def extract_data_bro(data_cross_sections, radius_distance=0.25, plot=False):
+    # Layer 1: GeolabSuiteApi
+    data = {
+        "cross_section": {}
+    }
+
     place_name = data_cross_sections['location']['place_name']
     bro_data, name, centroid, metadata = extract_data_from_bro_location(place_name, radius_distance=radius_distance, plot=plot)
-    data["cross_section"].append({
+    data["cross_section"] = {
         "place_name": place_name,
         "bro_data": bro_data,
         "name": name,
         "centroid": centroid,
         "metadata": metadata
-    })
+    }
     return data
-    
-
-if __name__ == "__main__":
-    import pandas as pd
-    import json
-    # Example usage
-    example_csv = "P:\\11212711-ragsms5\\results\\fab_subset\\extractions\\figure_context_20260520_164137.csv"
-
-    # open the csv file and read it into a pandas dataframe
-    df = pd.read_csv(example_csv)
-    extract_data_layered_approach(df, output_dir="extracted_data", radius_distance=0.25, plot=True, copy=False)

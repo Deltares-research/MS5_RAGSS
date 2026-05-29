@@ -166,7 +166,7 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 def extract_data_layered_approach(data_cross_sections, output_dir, radius_distance=0.25, plot=False, copy=True):
     # Layer 1: GeolabSuiteApi
     token = os.environ['TOKEN_GEOLAB']
-    project_number = data_cross_sections.iloc[0]['doc'][:7]  # Assuming the project number is the first 7 characters of the doc ID
+    project_number = data_cross_sections['doc'][:7]  # Assuming the project number is the first 7 characters of the doc ID
     data = {
         "project": {},
         "cross_section": []
@@ -182,18 +182,16 @@ def extract_data_layered_approach(data_cross_sections, output_dir, radius_distan
             "metadata": meta
         })
     print(f"Using layer 1: GeolabSuiteApi - Downloaded files: {len(files_downloaded)} for project {project_number} for experiment types: {expiriment_types}")
-    for idx, row in data_cross_sections.iterrows():
-        place_name = row['place_name']
-        bro_data, name, centroid, metadata = extract_data_from_bro_location(place_name, radius_distance=radius_distance, plot=plot)
-        data["cross_section"].append({
-            "place_name": place_name,
-            "bro_data": bro_data,
-            "name": name,
-            "centroid": centroid,
-            "metadata": metadata
-        })
-    print(f"Using layer 3: Extracting from bro location - Extracted data for {len(data_cross_sections)} cross sections with place names: {data_cross_sections['place_name'].tolist()}")
-        
+    place_name = data_cross_sections['location']['place_name']
+    bro_data, name, centroid, metadata = extract_data_from_bro_location(place_name, radius_distance=radius_distance, plot=plot)
+    data["cross_section"].append({
+        "place_name": place_name,
+        "bro_data": bro_data,
+        "name": name,
+        "centroid": centroid,
+        "metadata": metadata
+    })
+    return data
     
 
 if __name__ == "__main__":

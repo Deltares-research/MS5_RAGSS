@@ -11,7 +11,6 @@ This script creates the database for the geological cross sections workflow. It 
 5. Store the information in the database
 """
 
-import json
 import pickle
 import pathlib
 
@@ -61,7 +60,7 @@ def set_up_dino():
 if __name__ == "__main__":
     # Set up global resources
     directory_docling_pkls = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
-    OUTPUT_NDJSON = pathlib.Path(directory_docling_pkls) / "cross_sections_database.ndjson"
+    OUTPUT_PICKLE = pathlib.Path(directory_docling_pkls) / "cross_sections_database.pkl"
     LOGGING = True
     PLOTTING = False
     # DINO threshold used in __main__ and exposed here for clarity.
@@ -75,9 +74,9 @@ if __name__ == "__main__":
     # Initialize storage values
 
     cross_section_figures = {}
+    all_entries = []
     len_pkl_files = len(pkl_files)
     counter = 0
-    ndjson_file = OUTPUT_NDJSON.open("w", encoding="utf-8")
     for pkl_file in [pkl_files[26]]:
         doc_figures = {}
         with open(pkl_file, "rb") as f:
@@ -124,8 +123,7 @@ if __name__ == "__main__":
                         **({} if record is None else record),
                         "extracted_data": data_geo
                     }
-                    ndjson_file.write(json.dumps(entry) + "\n")
-                    ndjson_file.flush()
-
-    ndjson_file.close()
-    print(f"Saved {len(cross_section_figures)} cross-section records to {OUTPUT_NDJSON}")
+                    all_entries.append(entry)
+    with open(OUTPUT_PICKLE, "wb") as f:
+        pickle.dump(all_entries, f)
+    print(f"Saved {len(cross_section_figures)} cross-section records to {OUTPUT_PICKLE}")

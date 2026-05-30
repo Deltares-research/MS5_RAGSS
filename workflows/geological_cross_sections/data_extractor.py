@@ -146,10 +146,13 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
     # create a bbox as a gpd.GeoDataFrame so that we can use geost
     search_area_geometry = shapely.geometry.Point(centroid.x, centroid.y).buffer(radius_distance * 1000)  # buffer in meters
     dike_section = gpd.GeoDataFrame(geometry=[search_area_geometry], crs="28992")
-    bhrg = geost.bro_api_read("BHR-G", geometry=dike_section, crs="28992")
-    bhrgt = geost.bro_api_read("BHR-GT", geometry=dike_section, crs="28992")
-    bhrp = geost.bro_api_read("BHR-P", geometry=dike_section, crs="28992")
-    #cpt = geost.bro_api_read("CPT", geometry=dike_section, crs="28992")
+    import inspect as _inspect
+    _bro_api_params = _inspect.signature(geost.bro_api_read).parameters
+    _bro_kwargs = {"crs": "28992"} if "crs" in _bro_api_params else {}
+    bhrg = geost.bro_api_read("BHR-G", geometry=dike_section, **_bro_kwargs)
+    bhrgt = geost.bro_api_read("BHR-GT", geometry=dike_section, **_bro_kwargs)
+    bhrp = geost.bro_api_read("BHR-P", geometry=dike_section, **_bro_kwargs)
+    #cpt = geost.bro_api_read("CPT", geometry=dike_section, **_bro_kwargs)
     results = {
         "BHR-G": bhrg,
         "BHR-GT": bhrgt,

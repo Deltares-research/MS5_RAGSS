@@ -16,6 +16,9 @@ echo "=== Test job started on $(hostname) at $(date) ==="
 source /opt/miniforge3/etc/profile.d/conda.sh
 conda activate ms5
 
+# Load environment variables (API tokens etc.)
+if [ -f ~/MS5_RAGSS/.env ]; then set -a; source ~/MS5_RAGSS/.env; set +a; fi
+
 export EXTRACT_TEST_MODE=1
 export EXTRACT_DOC_INDEX=26
 

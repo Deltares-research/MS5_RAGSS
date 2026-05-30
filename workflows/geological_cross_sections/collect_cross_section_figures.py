@@ -62,7 +62,9 @@ def ask_the_llm(llm, question):
 
 def parse_llm_json_response(raw_response):
     """Parse JSON from LLM output, including fenced or prefixed text."""
-    cleaned = raw_response.strip().strip("`")
+    # Strip <think>...</think> blocks (qwen3 thinking mode may emit these even with /no_think).
+    cleaned = re.sub(r"<think>[\s\S]*?</think>", "", raw_response, flags=re.IGNORECASE)
+    cleaned = cleaned.strip().strip("`")
 
     # First try strict JSON parsing.
     try:
@@ -166,7 +168,8 @@ def is_figure_a_cross_section(
         response_json = parse_llm_json_response(response)
         answer_llm = bool(response_json.get("geo", False))
         llm_reason = response_json.get("reason", "")
-    except Exception:
+    except Exception as _parse_exc:
+        print(f"  LLM parse error: {_parse_exc} | raw response: {response[:300]!r}")
         answer_llm = False
         llm_reason = "parse error"
 
@@ -276,7 +279,8 @@ def indentify_cross_sections(
                 response_json = parse_llm_json_response(response)
                 answer_llm = bool(response_json.get("geo", False))
                 llm_reason = response_json.get("reason", "")
-            except Exception:
+            except Exception as _parse_exc:
+                print(f"  LLM parse error: {_parse_exc} | raw response: {response[:300]!r}")
                 answer_llm = False
                 llm_reason = "parse error"
 

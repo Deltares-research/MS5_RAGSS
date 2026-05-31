@@ -42,7 +42,6 @@ CITATION_LIKE = [
 
 BOILERPLATE = [r"^page\s*\d+", r"© \d{4}", r"^(chapter|section)\s*\d+"]
 
-
 class GraphRetriever:
     def __init__(
         self,
@@ -55,7 +54,6 @@ class GraphRetriever:
         cross_encoder_model_name="cross-encoder/ms-marco-MiniLM-L-6-v2",
     ):
         """Initialize a GraphRetriever.
-
         Args:
             graph: Graph-like object (e.g., networkx.Graph) containing nodes
                 with text chunks and vector nodes holding embeddings.
@@ -69,7 +67,6 @@ class GraphRetriever:
             min_chunk_words (int): Minimum number of words for a chunk to
                 be considered.
             cross_encoder_model_name (str): Name of CrossEncoder model.
-
         The constructor collects embedded nodes from the graph and
         initializes helper objects such as a chat bot and a cross
         encoder instance.
@@ -86,27 +83,22 @@ class GraphRetriever:
             for n, d in graph.nodes(data=True)
             if relational_similarity_db_json.get(n, {}).get("name") == "text"
         ]
-
         seen_texts = (
             set()
         )  # Use set for O(1) duplicate checking instead of list iteration
-
         for n, d in tqdm.tqdm(chunk_nodes, desc="Collecting embedded nodes"):
             text = d.get("text", "")
-
             # Check duplicate with set (much faster than iterating embedded_nodes)
             if text in seen_texts or not self.filter_chunk(text):
                 continue
-
             seen_texts.add(text)
             self.embedded_nodes[n] = d
-
             # Get embedding directly from graph without list comprehension
             for neighbor in self.graph.neighbors(n):
                 if "Vector" in neighbor:
-                    self.embedded_nodes[n]["embedding"] = self.graph.nodes[neighbor].get(
-                        "embedding", []
-                    )
+                    self.embedded_nodes[n]["embedding"] = self.graph.nodes[
+                        neighbor
+                    ].get("embedding", [])
                     break  # Stop after first Vector node found
         self.embedded_node_ids = list(self.embedded_nodes.keys())
         self.embedded_node_embeddings = np.array(
@@ -118,7 +110,6 @@ class GraphRetriever:
 
     def default_rag_prompt(self):
         """Return the default RAG prompt used when constructing queries.
-
         Returns:
             str: Instructional prompt for the language model.
         """
@@ -126,10 +117,8 @@ class GraphRetriever:
 
     def save_model(self, path):
         """Persist the retriever instance to disk using pickle.
-
         Non-picklable attributes (embedding model, chat bot, cross encoder)
         are temporarily removed before serialization and restored after.
-
         Args:
             path (str): Filesystem path where the pickled object will be
                 written.
@@ -138,11 +127,9 @@ class GraphRetriever:
         embedding_model = self.embedding_model
         chat_bot = self.chat_bot
         cross_encoder = self.cross_encoder
-
         self.embedding_model = None
         self.chat_bot = None
         self.cross_encoder = None
-
         try:
             with open(path, "wb") as f:
                 pickle.dump(self, f)
@@ -154,10 +141,8 @@ class GraphRetriever:
 
     def invoke_and_ask_chat_bot(self, prompt):
         """Send a prompt to the chat bot and return the textual response.
-
         Args:
             prompt (str): The prompt text to send.
-
         Returns:
             str: Chat bot response content.
         """
@@ -166,14 +151,11 @@ class GraphRetriever:
 
     def retrieve_using_bm25(self, query, top_k=5):
         """Retrieve top-k chunks using a simple BM25 re-ranker.
-
         This method builds a BM25 index over available chunk texts and
         returns the highest-scoring results for the tokenized query.
-
         Args:
             query (str): Raw query string.
             top_k (int): Number of top results to return.
-
         Returns:
             list[dict]: Each result contains `node`, `similarity`,
                 `embedding`, `type`, and `text` keys.
@@ -185,7 +167,6 @@ class GraphRetriever:
         query_tokens = bm25.tokenize(query)
         ranked_indices = bm25.rank(query_tokens)
         top_indices = [i[0] for i in ranked_indices[:top_k]]
-
         results = []
         for counteri, i in enumerate(top_indices):
             node_name = node_names[i]
@@ -203,12 +184,10 @@ class GraphRetriever:
 
     def rerank_using_cross_encoder(self, query, retrieved_chunks):
         """Re-rank retrieved chunks using a CrossEncoder.
-
         Args:
             query (str): The original query text.
             retrieved_chunks (list[dict]): Retrieved chunk dicts with a
                 `text` field.
-
         Returns:
             list[dict]: The input chunks sorted by cross-encoder score
                 (descending).
@@ -225,14 +204,11 @@ class GraphRetriever:
 
     def ask_chat_bot(self, query):
         """Assemble a prompt from retrieved context and ask the chat bot.
-
         The method retrieves context using :meth:`hybrid_retriever`, builds
         a prompt including the top contexts and the question, and forwards
         it to the underlying chat model.
-
         Args:
             query (str): User question.
-
         Returns:
             str: Raw model text response.
         """
@@ -245,17 +221,14 @@ class GraphRetriever:
         prompt += "Context:\n"
         for idx, ctx in enumerate(context):
             prompt += f"Context {idx + 1} (Score: {ctx['hybrid_score']:.4f}): {ctx['chunk']}\n"
-
         kwargs = {"temperature": 0.2, "max_tokens": 80000}
         response = self.chat_bot.llm._generate([HumanMessage(content=prompt)], **kwargs)
         return response.generations[0].text
 
     def check_if_chunk_is_duplicate(self, chunck):
         """Return True if a chunk with the same text already exists.
-
         Args:
             chunck (dict): A chunk dict that contains a `text` field.
-
         Returns:
             bool: True if a duplicate chunk text exists in `embedded_nodes`.
         """
@@ -268,10 +241,8 @@ class GraphRetriever:
 
     def is_reference_line(self, line):
         """Detect whether a line looks like a bibliographic reference.
-
         Args:
             line (str): Single line of text.
-
         Returns:
             bool: True if the line matches any reference-like pattern.
         """
@@ -279,49 +250,39 @@ class GraphRetriever:
 
     def filter_chunk(self, chunk):
         """Apply heuristic filters to determine chunk usefulness.
-
         The heuristics remove very short text, chunks dominated by
         reference-like lines, boilerplate patterns, and likely labels
         or titles.
-
         Args:
             chunk (str): Raw chunk text.
-
         Returns:
             bool: True if the chunk should be kept, False to discard.
         """
         text = chunk.strip()
-
         # 1. Remove extremely short content
         if len(text.split()) < 5:
             return False
-
         # 2. Remove reference-like lines
         lines = text.split("\n")
         ref_like_lines = sum(self.is_reference_line(line) for line in lines)
         if ref_like_lines / max(1, len(lines)) > 0.5:
             return False
-
         # 3. Remove boilerplate
         if any(re.search(p, text.lower()) for p in BOILERPLATE):
             return False
-
         # 4.  checks for labels/titles
         if self.looks_like_label(text):
             return False
-
         return True
 
     def looks_like_label(self, chunk, min_words=10, uppercase_ratio=0.6):
         """Heuristic to detect label-like or title-like chunks.
-
         Args:
             chunk (str): Chunk text.
             min_words (int): If chunk has fewer than this many words,
                 treat it as a label.
             uppercase_ratio (float): If fraction of uppercase words is at
                 least this value, treat as a label/title.
-
         Returns:
             bool: True when the chunk likely represents a label/title
                 or otherwise non-informative short snippet.
@@ -329,28 +290,22 @@ class GraphRetriever:
         words = chunk.split()
         if len(words) < min_words:
             return True  # too short to be meaningful
-
         num_upper = sum(1 for w in words if w.isupper())
         ratio_upper = num_upper / max(1, len(words))
-
         # Many uppercase words → likely a label or title
         if ratio_upper >= uppercase_ratio:
             return True
-
         # Few alphabetic words → mostly numbers/abbreviations
         num_alpha = sum(1 for w in words if re.search(r"[a-zA-Z]", w))
         if num_alpha / len(words) < 0.5:
             return True
-
         return False
 
     def retrieve_from_text(self, query_text, top_k=5):
         """Retrieve top-k nearest chunks for a raw query string.
-
         Args:
             query_text (str): Raw textual query.
             top_k (int): Number of top matches to return.
-
         Returns:
             list[dict]: Retrieval results produced by :meth:`retrieve_from_vector`.
         """
@@ -360,11 +315,9 @@ class GraphRetriever:
 
     def retrieve_from_vector(self, query_vector, top_k=5):
         """Retrieve nearest embedded nodes by cosine similarity.
-
         Args:
             query_vector (Sequence[float]): Query embedding vector.
             top_k (int): Number of top matches to return.
-
         Returns:
             list[dict]: Each element contains `node`, `similarity`,
                 `embedding`, `type`, and `text` for a retrieved node.
@@ -373,10 +326,8 @@ class GraphRetriever:
         node_names = list(self.embedded_nodes.keys())
         embeddings = np.array([d["embedding"] for d in self.embedded_nodes.values()])
         query_vector = np.array(query_vector).reshape(1, -1)
-
         similarities = cosine_similarity(query_vector, embeddings)[0]
         top_indices = similarities.argsort()[::-1][:top_k]
-
         results = []
         for i in top_indices:
             node_name = node_names[i]
@@ -394,14 +345,11 @@ class GraphRetriever:
 
     def get_doc_from_vector_node(self, vector_node):
         """Return the document node and node data for a given vector node.
-
         The graph is assumed to connect vector nodes to chunk nodes and
         chunk nodes to document nodes; this returns the document neighbor
         (if found) and its node attributes.
-
         Args:
             vector_node: Graph node name of the vector node.
-
         Returns:
             tuple: (doc_node_name or None, node_attributes or None)
         """
@@ -420,11 +368,9 @@ class GraphRetriever:
         self, query_text, top_k=5, anchor_nodes=3, alpha=0.7, beta=0.3
     ):
         """Hybrid retriever combining semantic and relational scores.
-
         This method retrieves semantic neighbors, optionally computes
         relational similarity scores against a set of anchor nodes, and
         returns a final ranked list of nodes with hybrid scores.
-
         Args:
             query_text (str): Query string.
             top_k (int): Number of final results to return.
@@ -432,7 +378,6 @@ class GraphRetriever:
                 anchors for relational scoring.
             alpha (float): Weight for semantic similarity.
             beta (float): Weight for relational similarity.
-
         Returns:
             list[dict]: Each entry contains node id, hybrid_score, doc
                 and chunk information.
@@ -441,7 +386,6 @@ class GraphRetriever:
         # rerank using BM25
         # sematic_results = self.retrieve_using_BM25(query_text, top_k=top_k)
         # sematic_results = self.rerank_using_cross_encoder(query_text, sematic_results)
-
         # get the top anchor nodes based on semantic similarity
         anchor_node_names = [res["node"] for res in sematic_results[: anchor_nodes + 1]]
         # collect relational similarity scores from the database
@@ -471,7 +415,6 @@ class GraphRetriever:
                 + beta * max_relational_score
             )
             final_scores[sematic_results[sematic_node]["node"]] = hybrid_score
-
         # Sort final scores and return top results
         top_results = sorted(final_scores.items(), key=lambda x: x[1], reverse=True)[
             :top_k
@@ -495,23 +438,18 @@ class GraphRetriever:
                     "document": doc,
                 }
             )
-
         return final_results_with_doc_chunk
-
 
 def get_chuck_from_vector_node(graph, vector_node):
     """Return the chunk neighbor for a given vector node.
-
     Args:
         graph: Graph-like object.
         vector_node: Name of the vector node.
-
     Returns:
         The first neighboring chunk node name, or None if not found.
     """
     chunk_neighbors = list(graph.neighbors(vector_node))
     return chunk_neighbors[0] if chunk_neighbors else None
-
 
 if __name__ == "__main__":
     main_path = r"graph_database_le_bench"
@@ -528,11 +466,9 @@ if __name__ == "__main__":
     with open(f"{main_path}/knowledge_graph_full.json", "r", encoding="utf-8") as f:
         relational_similarity_db_json = json.load(f)
     print(f"Embedded nodes JSON has {len(relational_similarity_db_json)} entries.")
-
     embedding_model = HuggingFaceEmbeddings(
         model_name=r"P:\11211476-ragss\embedding_snaps\Qwen3-Embedding-8B"
     )
-
     if "graph_retriever_full_bm.pkl" in os.listdir(main_path):
         with open(f"{main_path}/graph_retriever_full_bm.pkl", "rb") as f:
             retriever = pickle.load(f)
@@ -541,25 +477,20 @@ if __name__ == "__main__":
             G, embedding_model, relational_similarity_db, relational_similarity_db_json
         )
         # retriever.save_model(f"{main_path}/graph_retriever_full_bm.pkl")
-
     # open benchmark questions
     with open("src/ms5_ragss/benchmark_questions.json", "r", encoding="utf-8") as f:
         benchmark_questions = json.load(f)
     all_results = []
-
     for item in benchmark_questions:
         query = item["question"]
         print(f"Processing question: {query}")
-
         top_k = 20
         alphas = [0.7]
-
         question_results = {
             "question_id": item["id"],
             "question": query,
             "test_cases": [],
         }
-
         for alpha in alphas:
             beta = 1.0 - alpha
             # get retrieved chunks
@@ -571,7 +502,6 @@ if __name__ == "__main__":
                 context_text += f"Context {idx + 1} (Score: {ctx['hybrid_score']:.4f}): {ctx['chunk']}\n"
             print(f"Running hybrid retriever with alpha={alpha}, beta={beta}")
             results = retriever.ask_chat_bot(query=query)
-
             test_case = {
                 "alpha": alpha,
                 "beta": beta,
@@ -579,14 +509,10 @@ if __name__ == "__main__":
                 "context": context,
             }
             question_results["test_cases"].append(test_case)
-
         all_results.append(question_results)
-
     # Save all results to a single JSON file
     import os
-
     os.makedirs("retrieval_results_le_bench", exist_ok=True)
-
     with open(
         "retrieval_results_le_bench/question_response.json", "w", encoding="utf-8"
     ) as f:

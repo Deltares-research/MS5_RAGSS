@@ -8,14 +8,12 @@ from langchain_docling import DoclingLoader
 
 P_DRIVE_PDFs = r"P:\11211476-ragss\database\literature_reports\Literature Hijma"
 
-
 def find_pdf_in_dir(directory, pdf_name):
     # Implement logic to find a PDF file in the specified directory
     search = sorted(pathlib.Path(directory).glob(f"**/{pdf_name}.pdf"))
     if search:
         return search[0]
     return None
-
 
 def get_figures_from_document(data, global_figures, pkl_file, plot=False):
     global_figures[data.name] = {}
@@ -39,9 +37,9 @@ def get_figures_from_document(data, global_figures, pkl_file, plot=False):
         global_figures[data.name][picture_item.self_ref]["annotation"] = (
             picture_item.annotations[0].text
         )
-        global_figures[data.name][picture_item.self_ref]["picture"] = (
-            picture_item_as_dict
-        )
+        global_figures[data.name][picture_item.self_ref][
+            "picture"
+        ] = picture_item_as_dict
         global_figures[data.name][picture_item.self_ref]["page_no"] = (
             picture_item.prov[0].page_no - 1
         )
@@ -59,7 +57,6 @@ def get_figures_from_document(data, global_figures, pkl_file, plot=False):
             )
     return global_figures
 
-
 def find_and_loop_over_pkl_files(directory_pickles, len_limit=None):
     pkl_files = sorted(pathlib.Path(directory_pickles).glob("*.pkl"))
     extracted_docling_documents = []
@@ -71,11 +68,9 @@ def find_and_loop_over_pkl_files(directory_pickles, len_limit=None):
         extracted_docling_documents.append(data)
     return extracted_docling_documents
 
-
 def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
     """
     Extract a figure from PDF using Docling-style bbox.
-
     Args:
         pdf_path (str): Path to the PDF.
         page_num (int): Page index (0-based).
@@ -85,10 +80,8 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
     """
     doc = fitz.open(pdf_path)
     page = doc[page_num]
-
     # Page height needed if coords are TOPLEFT
     page_height = page.rect.height
-
     if str(bbox_dict["coord_origin"]).endswith("BOTTOMLEFT"):
         # Convert top-left coords to bottom-left coords
         bbox = (
@@ -100,12 +93,10 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
     else:
         # Already bottom-left coords
         bbox = (bbox_dict["l"], bbox_dict["b"], bbox_dict["r"], bbox_dict["t"])
-
     rect = fitz.Rect(bbox)
     pix = page.get_pixmap(clip=rect, dpi=dpi)
     # if path does not exist, create it
     out_dir = pathlib.Path(out_path).parent
     out_dir.mkdir(parents=True, exist_ok=True)
     pix.save(out_path)
-
     return out_path

@@ -53,28 +53,32 @@ else:
 # Paths
 # ---------------------------------------------------------------------------
 if ON_CLUSTER:
-    PKL_DIR              = "/p/11212711-ragsms5/docs_from_kennisbank/fab_test_subset"
-    OUTPUT_DIR           = "/p/11212711-ragsms5/results/fab_subset/extractions"
-    DINO_MODEL           = "/p/11212711-ragsms5/dino_classifier/trained_dino_classifier/best_dino_geo.pth"
+    PKL_DIR = "/p/11212711-ragsms5/docs_from_kennisbank/fab_test_subset"
+    OUTPUT_DIR = "/p/11212711-ragsms5/results/fab_subset/extractions"
+    DINO_MODEL = (
+        "/p/11212711-ragsms5/dino_classifier/trained_dino_classifier/best_dino_geo.pth"
+    )
     EMBEDDING_MODEL_PATH = "/p/11212711-ragsms5/embedding_model"
-    _VECTORSTORE_BASE    = "/p/archivedprojects/11211476-ragss/vectorstores"
+    _VECTORSTORE_BASE = "/p/archivedprojects/11211476-ragss/vectorstores"
 else:
-    PKL_DIR              = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
-    OUTPUT_DIR           = r"P:\11212711-ragsms5\results\fab_subset\extractions"
-    DINO_MODEL           = r"P:\11212711-ragsms5\dino_classifier\trained_dino_classifier\best_dino_geo.pth"
+    PKL_DIR = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
+    OUTPUT_DIR = r"P:\11212711-ragsms5\results\fab_subset\extractions"
+    DINO_MODEL = (
+        r"P:\11212711-ragsms5\dino_classifier\trained_dino_classifier\best_dino_geo.pth"
+    )
     EMBEDDING_MODEL_PATH = r"P:\11212711-ragsms5\embedding_model"
-    _VECTORSTORE_BASE    = r"P:\archivedprojects\11211476-ragss\vectorstores"
+    _VECTORSTORE_BASE = r"P:\archivedprojects\11211476-ragss\vectorstores"
 
 # ---------------------------------------------------------------------------
 # LLM config
 # ---------------------------------------------------------------------------
 if ON_CLUSTER:
-    LLM_BASE_URL     = "http://localhost:11434"
-    LLM_MODEL        = "llama3.3:latest"
+    LLM_BASE_URL = "http://localhost:11434"
+    LLM_MODEL = "llama3.3:latest"
     LLM_MODEL_QWEN35 = "qwen3.6:latest"
 else:
-    LLM_BASE_URL     = "https://chat-api.directory.intra"
-    LLM_MODEL        = "llama3.3:latest"
+    LLM_BASE_URL = "https://chat-api.directory.intra"
+    LLM_MODEL = "llama3.3:latest"
     LLM_MODEL_QWEN35 = "qwen3.5:latest"
 
 LLM_PROVIDER = "qwen3.5"  # "azure" | "ollama" | "qwen3.5"
@@ -100,11 +104,11 @@ _RAG_STORE_CONFIGS: list[RagStore] = [
 # Test / debug config
 # ---------------------------------------------------------------------------
 if ON_CLUSTER:
-    TEST_MODE      = False
-    TEST_DOC_INDEX = None   # None = process all PKL files
+    TEST_MODE = False
+    TEST_DOC_INDEX = None  # None = process all PKL files
 else:
-    TEST_MODE      = True
-    TEST_DOC_INDEX = 26     # single PKL index for local dev runs
+    TEST_MODE = True
+    TEST_DOC_INDEX = 26  # single PKL index for local dev runs
 
 # Env-var overrides (useful for SBATCH test runs)
 # EXTRACT_TEST_MODE=1  -> force TEST_MODE=True
@@ -118,12 +122,11 @@ if _doc_idx_env:
 # ---------------------------------------------------------------------------
 # DINO thresholds
 # ---------------------------------------------------------------------------
-DINO_THRESHOLD      = 0.55
+DINO_THRESHOLD = 0.55
 DINO_HIGH_THRESHOLD = 0.85
 
 def set_up_llm():
     """Set up the LLM based on LLM_PROVIDER and cluster/local environment.
-
     Providers:
       "qwen3.5" - Qwen3 via Ollama (recommended: fast, good Dutch, reliable JSON)
       "ollama"  - Llama 3.3 70B via Ollama (slower but stronger general reasoning)
@@ -133,7 +136,9 @@ def set_up_llm():
         try:
             from dllmforge.langchain_api import LangchainAPI
         except ImportError:
-            raise ImportError("dllmforge is required for the 'azure' provider. Install it first.")
+            raise ImportError(
+                "dllmforge is required for the 'azure' provider. Install it first."
+            )
         llm = LangchainAPI(model_provider="azure-openai")
         print("LLM: GPT-4o (Azure OpenAI via dllmforge)")
         return llm
@@ -144,7 +149,6 @@ def set_up_llm():
     llm = DeltaresOllamaLLM(base_url=LLM_BASE_URL, model_name=model)
     print(f"LLM: {model} @ {LLM_BASE_URL}")
     return llm
-
 
 def set_up_dino():
     """Load the DINO geological classifier if available."""
@@ -166,39 +170,34 @@ if __name__ == "__main__":
     print(f"PKL_DIR: {PKL_DIR}")
     print(f"OUTPUT_DIR: {OUTPUT_DIR}")
     print(f"TEST_MODE: {TEST_MODE}")
-
     pathlib.Path(OUTPUT_DIR).mkdir(parents=True, exist_ok=True)
     _run_id = datetime.now().strftime("%Y%m%d_%H%M%S")
     OUTPUT_PICKLE = pathlib.Path(OUTPUT_DIR) / f"cross_sections_database_{_run_id}.pkl"
     print(f"Output pickle: {OUTPUT_PICKLE}")
-
-    LOGGING  = True
+    LOGGING = True
     PLOTTING = False
-
     pkl_files = sorted(pathlib.Path(PKL_DIR).glob("*.pkl"))
     print(f"Found {len(pkl_files)} PKL files in {PKL_DIR}")
-
     # Restrict to a single file in test / local mode
     if TEST_DOC_INDEX is not None:
         pkl_files_to_process = [pkl_files[TEST_DOC_INDEX]]
-        print(f"Test mode: processing only pkl_files[{TEST_DOC_INDEX}] = {pkl_files_to_process[0].name}")
+        print(
+            f"Test mode: processing only pkl_files[{TEST_DOC_INDEX}] = {pkl_files_to_process[0].name}"
+        )
     else:
         pkl_files_to_process = pkl_files
         print(f"Full run: processing {len(pkl_files_to_process)} documents")
-
     print("Setting up LLM ...")
-    llm         = set_up_llm()
+    llm = set_up_llm()
     print("Setting up DINO classifier ...")
     dino_bundle = set_up_dino()
     print("Loading embedding model and RAG stores ...")
-    rag_stores  = load_rag_stores(_RAG_STORE_CONFIGS, EMBEDDING_MODEL_PATH)
+    rag_stores = load_rag_stores(_RAG_STORE_CONFIGS, EMBEDDING_MODEL_PATH)
     print("All models loaded. Starting pipeline.")
-
     cross_section_figures = {}
     total_docs_saved = 0
     len_pkl_files = len(pkl_files_to_process)
     counter = 0
-
     for pkl_file in pkl_files_to_process:
         doc_figures = {}
         with open(pkl_file, "rb") as f:
@@ -228,29 +227,43 @@ if __name__ == "__main__":
                     continue
                 fig_path = doc_figures[doc_name][fig_id]
                 is_cross_section = is_figure_a_cross_section(
-                    fig_info=fig_info, 
-                    llm=llm, 
-                    dino_bundle=dino_bundle, 
-                    dino_threshold=DINO_THRESHOLD, 
-                    dino_high_threshold=DINO_HIGH_THRESHOLD, 
-                    logging=LOGGING
+                    fig_info=fig_info,
+                    llm=llm,
+                    dino_bundle=dino_bundle,
+                    dino_threshold=DINO_THRESHOLD,
+                    dino_high_threshold=DINO_HIGH_THRESHOLD,
+                    logging=LOGGING,
                 )
                 if is_cross_section:
                     cross_section_figures[(doc_name, fig_id)] = fig_path
-                    print(f"  → ACCEPTED cross-section: {fig_id}. Extracting context ...")
-                    last_record = extract_figure_context(doc_name, fig_id, fig_info, data, llm, rag_stores=rag_stores)
+                    print(
+                        f"  → ACCEPTED cross-section: {fig_id}. Extracting context ..."
+                    )
+                    last_record = extract_figure_context(
+                        doc_name, fig_id, fig_info, data, llm, rag_stores=rag_stores
+                    )
                     print(f"  → Extracting BRO data ...")
-                    data_geo = extract_data_bro(last_record, radius_distance=0.25, plot=False)
-                    print(f"  → Done: {fig_id} | location={last_record.get('location') if last_record else 'N/A'}")
-                    doc_cross_section_figures.append({
-                        "fig_id": fig_id,
-                        "fig_path": str(fig_path),
-                        **({} if last_record is None else last_record),
-                        "extracted_data": data_geo,
-                    })
+                    data_geo = extract_data_bro(
+                        last_record, radius_distance=0.25, plot=False
+                    )
+                    print(
+                        f"  → Done: {fig_id} | location={last_record.get('location') if last_record else 'N/A'}"
+                    )
+                    doc_cross_section_figures.append(
+                        {
+                            "fig_id": fig_id,
+                            "fig_path": str(fig_path),
+                            **({} if last_record is None else last_record),
+                            "extracted_data": data_geo,
+                        }
+                    )
             if doc_cross_section_figures:
-                print(f"Document {doc_name} contains {len(doc_cross_section_figures)} cross section figure(s), retrieving geolab data.")
-                data_project = extract_data_project_file(last_record, output_dir=OUTPUT_DIR, copy=False)
+                print(
+                    f"Document {doc_name} contains {len(doc_cross_section_figures)} cross section figure(s), retrieving geolab data."
+                )
+                data_project = extract_data_project_file(
+                    last_record, output_dir=OUTPUT_DIR, copy=False
+                )
                 doc_entry = {
                     "doc_name": doc_name,
                     "data_project": data_project,
@@ -260,4 +273,6 @@ if __name__ == "__main__":
                 pickle.dump(doc_entry, f)
             print(f"  → Saved record for {doc_name} to {OUTPUT_PICKLE}")
             total_docs_saved += 1
-    print(f"\nDone. {total_docs_saved} document records ({len(cross_section_figures)} figures total) → {OUTPUT_PICKLE}")
+    print(
+        f"\nDone. {total_docs_saved} document records ({len(cross_section_figures)} figures total) → {OUTPUT_PICKLE}"
+    )

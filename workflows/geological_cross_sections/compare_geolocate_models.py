@@ -95,7 +95,6 @@ CSV_FIELDNAMES = [
 # LLM call helpers
 # ---------------------------------------------------------------------------
 
-
 def _call_ollama(llm, evidence: dict) -> tuple[dict | None, str]:
     prompt_text = build_evidence_prompt(evidence)
     lc_messages = [
@@ -106,7 +105,6 @@ def _call_ollama(llm, evidence: dict) -> tuple[dict | None, str]:
     full_raw = response.generations[0].message.content
     return _parse_response(full_raw), full_raw
 
-
 def _call_azure(llm, evidence: dict) -> tuple[dict | None, str]:
     prompt_text = build_evidence_prompt(evidence)
     messages = [
@@ -116,7 +114,6 @@ def _call_azure(llm, evidence: dict) -> tuple[dict | None, str]:
     response = llm.chat_completion(messages)
     full_raw = response["response"]
     return _parse_response(full_raw), full_raw
-
 
 def _parse_response(full_raw: str) -> dict | None:
     """Strip thinking tags and parse JSON from LLM response."""
@@ -135,11 +132,9 @@ def _parse_response(full_raw: str) -> dict | None:
                 pass
     return None
 
-
 # ---------------------------------------------------------------------------
 # CSV row builder
 # ---------------------------------------------------------------------------
-
 
 def _safe(loc: dict | None, key: str, default=""):
     if loc is None:
@@ -147,28 +142,22 @@ def _safe(loc: dict | None, key: str, default=""):
     val = loc.get(key)
     return "" if val is None else str(val)
 
-
 def build_csv_row(rec_q, rec_a, doc_name, fig_id, fig_info) -> dict:
     loc_q = rec_q.get("location") if rec_q else None
     loc_a = rec_a.get("location") if rec_a else None
-
     src = fig_info
     page_no = src.get("page_no_0based")
     pdf_page = (page_no + 1) if page_no is not None else ""
     caption = src.get("caption", "") or ""
     annotation = src.get("annotation", "") or ""
-
     qwen3_ok = loc_q is not None
     azure_ok = loc_a is not None
-
     q_conf = float(loc_q.get("confidence", 0)) if loc_q else 0.0
     a_conf = float(loc_a.get("confidence", 0)) if loc_a else 0.0
-
     q_status = _safe(loc_q, "status")
     a_status = _safe(loc_a, "status")
     q_place = _safe(loc_q, "place_name")
     a_place = _safe(loc_a, "place_name")
-
     same_status = q_status == a_status if (q_status and a_status) else ""
     same_place = (
         q_place.lower().strip() == a_place.lower().strip()
@@ -176,7 +165,6 @@ def build_csv_row(rec_q, rec_a, doc_name, fig_id, fig_info) -> dict:
         else ""
     )
     conf_delta = round(abs(q_conf - a_conf), 3)
-
     return {
         "doc": doc_name,
         "fig_id": fig_id,
@@ -205,60 +193,48 @@ def build_csv_row(rec_q, rec_a, doc_name, fig_id, fig_info) -> dict:
         "confidence_delta": conf_delta,
     }
 
-
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
-
 def run_comparison():
     output_dir = pathlib.Path(OUTPUT_DIR)
     output_dir.mkdir(parents=True, exist_ok=True)
-
     csv_path = output_dir / "comparison.csv"
     ndjson_q = output_dir / "comparison_qwen3.ndjson"
     ndjson_a = output_dir / "comparison_azure.ndjson"
     ckpt_path = output_dir / "comparison_checkpoint.json"
-
     # Load input
     with open(INPUT_NDJSON, "r", encoding="utf-8") as f:
         data = [json.loads(line) for line in f]
     figures = {k: v for item in data for k, v in item.items()}
-
     total_figs = sum(len(v) for v in figures.values())
     total_docs = len(figures)
     print(f"Loaded {total_figs} figures across {total_docs} documents.")
-
     # Resume from checkpoint if exists
     done_docs = set()
     if ckpt_path.exists():
         done_docs = set(json.loads(ckpt_path.read_text())["done_docs"])
         print(f"Resuming — {len(done_docs)} documents already processed.")
-
     # Init LLMs
     llm_q = DeltaresOllamaLLM(base_url=OLLAMA_BASE_URL, model_name=OLLAMA_MODEL)
     llm_a = LangchainAPI(model_provider="azure-openai")
     print(f"Models: qwen3 (Ollama) vs GPT-4o (Azure)")
-
     # Open output files (append mode so checkpoints work)
     csv_exists = csv_path.exists() and done_docs
     csv_f = open(csv_path, "a", newline="", encoding="utf-8")
     ndjq_f = open(ndjson_q, "a", encoding="utf-8")
     ndja_f = open(ndjson_a, "a", encoding="utf-8")
-
     writer = csv.DictWriter(csv_f, fieldnames=CSV_FIELDNAMES)
     if not csv_exists:
         writer.writeheader()
-
     pkl_cache = {}
     doc_counter = 0
     fig_counter = 0
-
     try:
         for doc_name, doc_figures in figures.items():
             if doc_name in done_docs:
                 continue
-
             # Load PKL
             if doc_name not in pkl_cache:
                 pkl_path = pathlib.Path(PKL_DIR) / f"{doc_name}.pkl"
@@ -270,17 +246,13 @@ def run_comparison():
                     pkl_cache[doc_name] = pickle.load(pf)
             doc = pkl_cache[doc_name]
             doc_counter += 1
-
             for fig_id, fig_info in doc_figures.items():
                 fig_counter += 1
                 print(f"  [{fig_counter}/{total_figs}] {doc_name} / {fig_id}")
-
                 evidence = collect_evidence(doc, fig_id)
-
                 # Run both models
                 loc_q, raw_q = _call_ollama(llm_q, evidence)
                 loc_a, raw_a = _call_azure(llm_a, evidence)
-
                 rec_q = {
                     "doc": doc_name,
                     "fig_id": fig_id,
@@ -295,37 +267,30 @@ def run_comparison():
                     "llm_raw_response": raw_a,
                     "source_fig_info": fig_info,
                 }
-
                 # Write raw NDJSONs
                 ndjq_f.write(json.dumps(rec_q, ensure_ascii=False) + "\n")
                 ndja_f.write(json.dumps(rec_a, ensure_ascii=False) + "\n")
                 ndjq_f.flush()
                 ndja_f.flush()
-
                 # Write CSV row
                 row = build_csv_row(rec_q, rec_a, doc_name, fig_id, fig_info)
                 writer.writerow(row)
                 csv_f.flush()
-
             done_docs.add(doc_name)
-
             # Checkpoint every N docs
             if doc_counter % CHECKPOINT_EVERY == 0:
                 ckpt_path.write_text(json.dumps({"done_docs": list(done_docs)}))
                 print(f"  [checkpoint] {doc_counter}/{total_docs} docs saved.")
-
     finally:
         csv_f.close()
         ndjq_f.close()
         ndja_f.close()
         # Final checkpoint
         ckpt_path.write_text(json.dumps({"done_docs": list(done_docs)}))
-
     print(f"\nDone. {fig_counter} figures compared.")
     print(f"  CSV      -> {csv_path}")
     print(f"  qwen3    -> {ndjson_q}")
     print(f"  Azure    -> {ndjson_a}")
-
 
 if __name__ == "__main__":
     run_comparison()

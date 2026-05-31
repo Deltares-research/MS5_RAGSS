@@ -7,7 +7,6 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from ms5_ragss.chat_personalities import ChatPersonality
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM, Metadata
 
-
 class ChatBot:
     """
     A chatbot class that uses a FAISS vector store, HuggingFace embeddings,
@@ -32,7 +31,6 @@ class ChatBot:
         self.retriever_k = retriever_k
         self.retriever_score_threshold = retriever_score_threshold
         self.retriever = self.create_retriever()
-
         # Initialize the DeltaresOllamaLLM with the base URL and model name
         self.llm = DeltaresOllamaLLM(
             base_url=base_url,
@@ -49,7 +47,6 @@ class ChatBot:
         embeddings = HuggingFaceEmbeddings(
             model_name=self.embedding_model_name, model_kwargs=model_kwargs
         )
-
         # Load the vector store or stores (FAISS index)
         if isinstance(self.vector_store_path, list):
             vector_store = FAISS.load_local(
@@ -68,7 +65,6 @@ class ChatBot:
                 embeddings,
                 allow_dangerous_deserialization=True,
             )
-
         # Create a retriever from the vector store
         retriever = vector_store.as_retriever(
             search_type="similarity_score_threshold",
@@ -82,12 +78,10 @@ class ChatBot:
     def answer_query(self, user_input: str):
         """
         Answer a user query using the retriever and the LLM.
-
         Parameters
         ----------
         user_input : str
             The input question or statement from the user.
-
         Returns
         -------
         str
@@ -95,7 +89,6 @@ class ChatBot:
         """
         # Retrieve relevant documents based on user input
         document_context = self.retriever.invoke(user_input)
-
         # Generate messages for the LLM
         messages = [
             SystemMessage(
@@ -103,7 +96,6 @@ class ChatBot:
             ),
             HumanMessage(content=user_input),
         ]
-
         # Generate the answer using the LLM
         chat_result = self.llm._generate(
             messages,

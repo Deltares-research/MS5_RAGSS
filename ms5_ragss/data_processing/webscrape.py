@@ -5,7 +5,6 @@ from urllib.parse import urljoin, urlparse
 import requests
 from bs4 import BeautifulSoup
 
-
 class WebScraper:
     def __init__(
         self,
@@ -19,7 +18,6 @@ class WebScraper:
         (= pages one or more levels above the provided url) This class is designed to
         scrape web pages and extract text content from them. It uses the requests library
         to fetch the page content and BeautifulSoup to parse it.
-
         Parameters
         ----------
         url : str
@@ -31,11 +29,9 @@ class WebScraper:
         self.min_url_level = min_url_level or urlparse(url).path
         self.max_levels_down = max_levels_down
         self.link_keywords = link_keywords or [""]
-
         # Attributes to store visited URLs and content
         self.pages_to_visit = set([url])
         self.visited = set()
-
         # Attributes to store scraped content
         self.content = {}
         self.soups = {}
@@ -104,7 +100,6 @@ class WebScraper:
                     self.soups[soup.title.string] = soup
                     self.visited.add(page_to_visit)
                     links = self.get_links_from_soup(soup)
-
                     # Add links on the current page that should be visited when going to the
                     # next level
                     self.pages_to_visit.update(
@@ -131,21 +126,16 @@ class WebScraper:
     def load_soups(self, filename: str):
         """
         Load soups from a file saved by save_soups.
-
         Parameters
         ----------
         filename : str
             The name of the file to load soups from.
-
         Notes
         -----
         (1) The attribute soups is overwritten with the loaded soups.
-
         (2) The file should contain HTML content with title comments indicating the
         title of each soup. The format should be:
-
         <!-- Title: <title> -->
-
         Files save using the method save_soups can be loaded using this method.
         """
         self.soups = {}

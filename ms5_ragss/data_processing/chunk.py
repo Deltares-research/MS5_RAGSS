@@ -3,7 +3,6 @@ from functools import singledispatch
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document
 
-
 @singledispatch
 def chunk_text(
     text: dict | list | str,
@@ -13,7 +12,6 @@ def chunk_text(
 ):
     """
     Splits the input text into chunks of specified size with a specified overlap.
-
     Parameters
     ----------
     text : dict | str
@@ -24,7 +22,6 @@ def chunk_text(
         The number of overlapping characters between consecutive chunks. Default is 200.
     metadata : dict, optional
         Metadata to be associated with the langchain Document objects. Default is None.
-
     Returns
     -------
     list of str
@@ -34,7 +31,6 @@ def chunk_text(
         f"chunk_text is not implemented for type {type(text)}. "
         "Please provide a dict, list, str or Document and check your input."
     )
-
 
 @chunk_text.register
 def _(
@@ -57,7 +53,6 @@ def _(
     ]
     return documents
 
-
 @chunk_text.register
 def _(
     text: list,
@@ -72,7 +67,6 @@ def _(
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
     )
-
     if all([isinstance(t, str) for t in text]):
         metadatas = [{"source": source} for _ in text]
         documents = text_splitter.create_documents(text, metadatas=metadatas)
@@ -85,7 +79,6 @@ def _(
         )
     return documents
 
-
 @chunk_text.register
 def _(
     text: dict,
@@ -97,14 +90,12 @@ def _(
     Implementation of chunk_text for dictionary (of strings) input.
     """
     list_representation = [k + ": " + v for k, v in text.items()]
-
     return chunk_text(
         list_representation,
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
         source=source,
     )
-
 
 @chunk_text.register
 def _(text: Document, chunk_size: int = 500, chunk_overlap: int = 200):

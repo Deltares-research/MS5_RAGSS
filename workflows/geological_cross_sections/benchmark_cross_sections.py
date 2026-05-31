@@ -4,17 +4,21 @@ import json
 
 lookup_directories = [
     r"P:\11211476-ragss\docling_exports_v2",
-    r"P:\11211476-ragss\docs_from_kennisbank\converted_docs"
+    r"P:\11211476-ragss\docs_from_kennisbank\converted_docs",
 ]
 
 cross_sections_jsons = [
     r"P:\11211476-ragss\docling_exports_v2\figures\cross_section_figures_finer.ndjson",
-    r"P:\11211476-ragss\docs_from_kennisbank\cross_section_figures_finer.ndjson"
+    r"P:\11211476-ragss\docs_from_kennisbank\cross_section_figures_finer.ndjson",
 ]
 
 if __name__ == "__main__":
     # open the csv file and print the first 5 rows it is utf-8 encoded
-    df = pd.read_csv(r"workflows\geological_cross_sections\benchmarks_cross_section.csv", encoding="latin-1", delimiter=";")
+    df = pd.read_csv(
+        r"workflows\geological_cross_sections\benchmarks_cross_section.csv",
+        encoding="latin-1",
+        delimiter=";",
+    )
     print(df.head())
     print(df.columns)
     # read the json files and concatenate them into a single dataframe
@@ -35,10 +39,7 @@ if __name__ == "__main__":
         path_lib_doc = Path(doc).stem
         # replace %20 with space
         path_lib_doc = path_lib_doc.replace("%20", " ")
-        results[doc] = {
-            "count": count,
-            "path_lib_doc": path_lib_doc
-        }
+        results[doc] = {"count": count, "path_lib_doc": path_lib_doc}
         # get the json data for the doc
         cross_sections_extracted = None
         for doc_from_dict in json_dfs:
@@ -53,10 +54,15 @@ if __name__ == "__main__":
                 false_positives += 1
         else:
             # loop through the documents of the group
-            results[doc]['results_per_row'] = []
+            results[doc]["results_per_row"] = []
             for index, row in df[df["doc"] == doc].iterrows():
                 print(f"Processing row {index} for doc {doc}")
-                is_extracted = any([row["fig_num"] in figure['caption'] for key, figure in cross_sections_extracted.items()])
+                is_extracted = any(
+                    [
+                        row["fig_num"] in figure["caption"]
+                        for key, figure in cross_sections_extracted.items()
+                    ]
+                )
                 if is_extracted:
                     true_positive += 1
                 else:
@@ -64,7 +70,12 @@ if __name__ == "__main__":
                 is_tricky = row["if_cs"] == "tricky"
             # false positives also can be in cross_sections_extracted but not in the df[df["doc"] == doc]
             for key, figure in cross_sections_extracted.items():
-                if not any([row["fig_num"] in figure['caption'] for index, row in df[df["doc"] == doc].iterrows()]):
+                if not any(
+                    [
+                        row["fig_num"] in figure["caption"]
+                        for index, row in df[df["doc"] == doc].iterrows()
+                    ]
+                ):
                     false_positives += 1
     print(f"True Negatives: {true_negative}")
     print(f"False Positives: {false_positives}")

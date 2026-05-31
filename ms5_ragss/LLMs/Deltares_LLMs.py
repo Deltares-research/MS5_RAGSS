@@ -3,12 +3,9 @@ from typing import Any, List, Optional
 
 import requests
 from langchain.chat_models.base import BaseChatModel
+
 try:
-    from langchain.messages import (
-            AIMessage,
-            HumanMessage,
-            SystemMessage
-    )
+    from langchain.messages import AIMessage, HumanMessage, SystemMessage
     from langchain_core.outputs import ChatGeneration, ChatResult
 except ImportError:
     # For older versions of langchain, these were in langchain_core.schema
@@ -24,10 +21,8 @@ from pydantic import BaseModel
 class Metadata(BaseModel):
     context_window: int = 4096
 
-
 class DeltaresOllamaLLM(BaseChatModel):
     """A LangChain wrapper around your own HTTP‐serving chat model."""
-
     base_url: str  # e.g. "https://api.mycompany.ai"
     model_name: str  # e.g. "my‐finetuned‐gpt"
     metadata: Metadata = Metadata()
@@ -50,7 +45,6 @@ class DeltaresOllamaLLM(BaseChatModel):
                 "max_tokens": kwargs.get("max_tokens", 512),
             },
         }
-
         # 2. Call your server
         resp = requests.post(
             f"{self.base_url}/api/generate",
@@ -63,13 +57,11 @@ class DeltaresOllamaLLM(BaseChatModel):
             data = json.loads(data)
         else:
             raise ValueError(f"Unexpected response format: {data}")
-
         # 3. Build a ChatResult
         generations: List[ChatGeneration] = []
         content = data.get("response", "")
         msg = AIMessage(content=content)
         generations.append(ChatGeneration(message=msg))
-
         return ChatResult(generations=generations)
 
     @property

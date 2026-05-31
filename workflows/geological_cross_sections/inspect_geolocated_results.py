@@ -21,14 +21,12 @@ import textwrap
 
 INPUT_NDJSON = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset\figures\geolocated_cross_sections.ndjson"
 
-
 def wrap(text, width=100, indent="    "):
     if not text:
         return f"{indent}(empty)"
     return textwrap.fill(
         str(text), width=width, initial_indent=indent, subsequent_indent=indent
     )
-
 
 def print_location(loc):
     if loc is None:
@@ -43,7 +41,6 @@ def print_location(loc):
     print(f"  EPSG:       {loc.get('epsg', None)}")
     print(f"  Reasoning:")
     print(wrap(loc.get("reasoning", ""), indent="    "))
-
 
 def print_evidence(ev):
     layers = [
@@ -72,24 +69,20 @@ def print_evidence(ev):
         else:
             print(wrap(value, indent="    "))
 
-
 def main():
     path = pathlib.Path(INPUT_NDJSON)
     if not path.exists():
         print(f"File not found: {INPUT_NDJSON}")
         return
-
     records = []
     with open(path, "r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
             if line:
                 records.append(json.loads(line))
-
     total = len(records)
     print(f"Loaded {total} records from {path.name}\n")
     print("Controls: Enter=next  r=raw LLM response  e=full evidence  q=quit\n")
-
     i = 0
     while i < total:
         rec = records[i]
@@ -98,7 +91,6 @@ def main():
         pdf_page = (page_no + 1) if page_no is not None else "?"
         caption = src.get("caption", "") or "(no caption)"
         annotation = src.get("annotation", "") or "(no annotation)"
-
         print("=" * 80)
         print(f"[{i+1}/{total}]  Doc: {rec['doc']}  |  Fig: {rec['fig_id']}")
         print(f"  PDF page:   {pdf_page}  (open PDF and go to page {pdf_page})")
@@ -112,9 +104,7 @@ def main():
         )
         print("=" * 80)
         print_location(rec.get("location"))
-
         cmd = input("\n> ").strip().lower()
-
         if cmd == "q":
             print("Bye.")
             break
@@ -128,9 +118,7 @@ def main():
             input("\n[Enter to continue]")
         else:
             i += 1
-
     print(f"\nInspected {min(i, total)}/{total} records.")
-
 
 if __name__ == "__main__":
     main()

@@ -382,7 +382,11 @@ def extract_data_bro(data_cross_sections, radius_distance=0.25, plot=False):
 
 
 
-    place_name = data_cross_sections['location']['place_name']
+    location = data_cross_sections.get('location') or {}
+    place_name = location.get('place_name') if location else None
+    if not place_name:
+        print("  Skipping BRO extraction: no place_name in location")
+        return data
 
     bro_data, name, centroid, metadata = extract_data_from_bro_location(place_name, radius_distance=radius_distance, plot=plot)
 

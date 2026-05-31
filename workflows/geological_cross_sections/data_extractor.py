@@ -172,7 +172,7 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
         print(
             f"  Skipping BRO extraction: PDOK could not resolve location '{place_name}'"
         )
-        return {"cross_section": {}}
+        return {}, name, None, metadata
     centroids.append(centroid)
     names.append(name)
     c = read_BRO.read_cpts(

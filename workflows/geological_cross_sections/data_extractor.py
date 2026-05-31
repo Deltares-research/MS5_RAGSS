@@ -2,7 +2,15 @@
 
 
 
+
+
+
+
 This is the data extractor for a geological cross section workflow.
+
+
+
+
 
 
 
@@ -10,11 +18,23 @@ It uses a layered approach to extract the data. The layers are as follows:
 
 
 
+
+
+
+
 1. GeolabSuiteApi: This layer is responsible for interacting with the GeolabSuite API. It handles authentication, data retrieval, and file downloading.
 
 
 
+
+
+
+
 2. N drive search: This layer is responsible for searching and retrieving files from the N drive.
+
+
+
+
 
 
 
@@ -30,7 +50,23 @@ It uses a layered approach to extract the data. The layers are as follows:
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 """
+
+
+
+
 
 
 
@@ -38,7 +74,15 @@ import geost
 
 
 
+
+
+
+
 import requests
+
+
+
+
 
 
 
@@ -46,7 +90,15 @@ import re
 
 
 
+
+
+
+
 import folium
+
+
+
+
 
 
 
@@ -54,7 +106,15 @@ import shapely.wkt
 
 
 
+
+
+
+
 import pyproj
+
+
+
+
 
 
 
@@ -62,7 +122,15 @@ import dotenv
 
 
 
+
+
+
+
 import os
+
+
+
+
 
 
 
@@ -70,7 +138,19 @@ import pathlib
 
 
 
+
+
+
+
 import geopandas as gpd
+
+
+
+
+
+
+
+
 
 
 
@@ -86,7 +166,19 @@ dotenv.load_dotenv()
 
 
 
+
+
+
+
+
+
+
+
 from ms5_ragss.APIs.geolabsuite_api_helper import download_files_from_project
+
+
+
+
 
 
 
@@ -98,11 +190,27 @@ from geodatareader.BroReader import read_BRO
 
 
 
+
+
+
+
+
+
+
+
 def clean_dutch_location(loc_string):
 
 
 
+
+
+
+
     """
+
+
+
+
 
 
 
@@ -110,7 +218,15 @@ def clean_dutch_location(loc_string):
 
 
 
+
+
+
+
     that confuse the geocoder, and simplifies the query.
+
+
+
+
 
 
 
@@ -118,7 +234,15 @@ def clean_dutch_location(loc_string):
 
 
 
+
+
+
+
     clean = re.sub(r'\(.*?\)', '', loc_string)
+
+
+
+
 
 
 
@@ -126,7 +250,15 @@ def clean_dutch_location(loc_string):
 
 
 
+
+
+
+
     
+
+
+
+
 
 
 
@@ -134,7 +266,15 @@ def clean_dutch_location(loc_string):
 
 
 
+
+
+
+
     query = parts[0]
+
+
+
+
 
 
 
@@ -142,7 +282,15 @@ def clean_dutch_location(loc_string):
 
 
 
+
+
+
+
         query += f" {parts[1]}"
+
+
+
+
 
 
 
@@ -158,11 +306,31 @@ def clean_dutch_location(loc_string):
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 def get_pdok_bbox(query):
 
 
 
+
+
+
+
     """
+
+
+
+
 
 
 
@@ -170,7 +338,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
     """
+
+
+
+
 
 
 
@@ -178,7 +354,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
     free_url = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free"
+
+
+
+
 
 
 
@@ -186,7 +370,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
     
+
+
+
+
 
 
 
@@ -194,7 +386,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
         res = requests.get(free_url, params=params)
+
+
+
+
 
 
 
@@ -202,11 +402,23 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
         docs = res.json().get('response', {}).get('docs', [])
 
 
 
+
+
+
+
         
+
+
+
+
 
 
 
@@ -214,11 +426,23 @@ def get_pdok_bbox(query):
 
 
 
-            return None, None
+
+
+
+
+            return None, None, []
+
+
+
+
 
 
 
             
+
+
+
+
 
 
 
@@ -226,7 +450,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
         match_id = best_match.get('id')
+
+
+
+
 
 
 
@@ -234,7 +466,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
         
+
+
+
+
 
 
 
@@ -242,7 +482,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
         lookup_url = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/lookup"
+
+
+
+
 
 
 
@@ -250,7 +498,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
         lookup_res.raise_for_status()
+
+
+
+
 
 
 
@@ -258,7 +514,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
         
+
+
+
+
 
 
 
@@ -266,7 +530,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
             # PDOK returns WKT (Well-Known Text) geometry in the WGS84 coordinate system
+
+
+
+
 
 
 
@@ -274,7 +546,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
             
+
+
+
+
 
 
 
@@ -282,7 +562,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
                 # Load the WKT string into a Shapely Point object
+
+
+
+
 
 
 
@@ -290,7 +578,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
                 return match_name, centroid, metadata
+
+
+
+
 
 
 
@@ -298,7 +594,15 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
         return match_name, "Geometry not available", {}
+
+
+
+
 
 
 
@@ -306,11 +610,27 @@ def get_pdok_bbox(query):
 
 
 
+
+
+
+
     except Exception as e:
 
 
 
-        return None, f"Error: {e}"
+
+
+
+
+        return None, f"Error: {e}", {}
+
+
+
+
+
+
+
+
 
 
 
@@ -322,7 +642,15 @@ def visualize_all_locations_on_map(centroids, names):
 
 
 
+
+
+
+
     """
+
+
+
+
 
 
 
@@ -330,7 +658,15 @@ def visualize_all_locations_on_map(centroids, names):
 
 
 
+
+
+
+
     """
+
+
+
+
 
 
 
@@ -338,7 +674,15 @@ def visualize_all_locations_on_map(centroids, names):
 
 
 
+
+
+
+
     rd_to_wgs84 = pyproj.Transformer.from_crs("EPSG:28992", "EPSG:4326", always_xy=True)
+
+
+
+
 
 
 
@@ -346,7 +690,15 @@ def visualize_all_locations_on_map(centroids, names):
 
 
 
+
+
+
+
     for centroid, name in zip(centroids, names):
+
+
+
+
 
 
 
@@ -354,11 +706,23 @@ def visualize_all_locations_on_map(centroids, names):
 
 
 
+
+
+
+
             lon, lat = rd_to_wgs84.transform(centroid.x, centroid.y)
 
 
 
+
+
+
+
             folium.Marker([lat, lon], popup=name).add_to(m)
+
+
+
+
 
 
 
@@ -370,11 +734,27 @@ def visualize_all_locations_on_map(centroids, names):
 
 
 
+
+
+
+
+
+
+
+
 def _find_dirs_fast(base: pathlib.Path, pattern: str, max_depth: int = 4) -> list[pathlib.Path]:
 
 
 
+
+
+
+
     """Walk the directory tree using os.scandir for speed, stopping early once a match is found."""
+
+
+
+
 
 
 
@@ -386,7 +766,19 @@ def _find_dirs_fast(base: pathlib.Path, pattern: str, max_depth: int = 4) -> lis
 
 
 
+
+
+
+
+
+
+
+
     def _walk(path: pathlib.Path, depth: int):
+
+
+
+
 
 
 
@@ -394,7 +786,15 @@ def _find_dirs_fast(base: pathlib.Path, pattern: str, max_depth: int = 4) -> lis
 
 
 
+
+
+
+
             return
+
+
+
+
 
 
 
@@ -402,7 +802,15 @@ def _find_dirs_fast(base: pathlib.Path, pattern: str, max_depth: int = 4) -> lis
 
 
 
+
+
+
+
             with os.scandir(path) as it:
+
+
+
+
 
 
 
@@ -410,7 +818,15 @@ def _find_dirs_fast(base: pathlib.Path, pattern: str, max_depth: int = 4) -> lis
 
 
 
+
+
+
+
                     if not entry.is_dir(follow_symlinks=False):
+
+
+
+
 
 
 
@@ -418,7 +834,15 @@ def _find_dirs_fast(base: pathlib.Path, pattern: str, max_depth: int = 4) -> lis
 
 
 
+
+
+
+
                     if pattern in entry.name:
+
+
+
+
 
 
 
@@ -426,7 +850,15 @@ def _find_dirs_fast(base: pathlib.Path, pattern: str, max_depth: int = 4) -> lis
 
 
 
+
+
+
+
                         return  # stop after first match
+
+
+
+
 
 
 
@@ -434,7 +866,15 @@ def _find_dirs_fast(base: pathlib.Path, pattern: str, max_depth: int = 4) -> lis
 
 
 
+
+
+
+
         except PermissionError:
+
+
+
+
 
 
 
@@ -446,7 +886,19 @@ def _find_dirs_fast(base: pathlib.Path, pattern: str, max_depth: int = 4) -> lis
 
 
 
+
+
+
+
+
+
+
+
     _walk(base, 0)
+
+
+
+
 
 
 
@@ -462,7 +914,23 @@ def _find_dirs_fast(base: pathlib.Path, pattern: str, max_depth: int = 4) -> lis
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 def extract_data_from_N_drive(project_number, files_suffixes=[".gef", ".GEF"]):
+
+
+
+
 
 
 
@@ -470,7 +938,15 @@ def extract_data_from_N_drive(project_number, files_suffixes=[".gef", ".GEF"]):
 
 
 
+
+
+
+
     # For now, it's a placeholder that simulates finding files
+
+
+
+
 
 
 
@@ -478,7 +954,15 @@ def extract_data_from_N_drive(project_number, files_suffixes=[".gef", ".GEF"]):
 
 
 
+
+
+
+
     # search directory with the project number in the path directory = pathlib.Path(f"N:/projects/../../{project_number}")
+
+
+
+
 
 
 
@@ -486,7 +970,15 @@ def extract_data_from_N_drive(project_number, files_suffixes=[".gef", ".GEF"]):
 
 
 
+
+
+
+
     matching_directories = _find_dirs_fast(pathlib.Path("N:/Projects"), project_number, max_depth=2)
+
+
+
+
 
 
 
@@ -494,11 +986,23 @@ def extract_data_from_N_drive(project_number, files_suffixes=[".gef", ".GEF"]):
 
 
 
+
+
+
+
     # collect only files with the specified suffixes
 
 
 
+
+
+
+
     files_found = [f for f in files_found if f.suffix in files_suffixes]
+
+
+
+
 
 
 
@@ -510,7 +1014,19 @@ def extract_data_from_N_drive(project_number, files_suffixes=[".gef", ".GEF"]):
 
 
 
+
+
+
+
+
+
+
+
 def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False):
+
+
+
+
 
 
 
@@ -518,7 +1034,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     # For now, it's a placeholder that simulates finding files
+
+
+
+
 
 
 
@@ -526,7 +1050,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     centroids = []
+
+
+
+
 
 
 
@@ -534,7 +1066,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     cpts = []
+
+
+
+
 
 
 
@@ -542,7 +1082,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     cleaned_loc = clean_dutch_location(place_name)
+
+
+
+
 
 
 
@@ -550,19 +1098,25 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     print(f"Original: {place_name} | Cleaned: {cleaned_loc} | Name: {name} | Centroid: {centroid} | Metadata: {metadata}")
 
-
+    if not isinstance(centroid, shapely.geometry.Point):
+        print(f"  Skipping BRO extraction: PDOK could not resolve location '{place_name}'")
+        return {"cross_section": {}}
 
     centroids.append(centroid)
 
-
-
     names.append(name)
 
-
-
     c = read_BRO.read_cpts(
+
+
+
+
 
 
 
@@ -570,7 +1124,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     )
+
+
+
+
 
 
 
@@ -578,7 +1140,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     # create a bbox as a gpd.GeoDataFrame so that we can use geost
+
+
+
+
 
 
 
@@ -586,7 +1156,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     dike_section = gpd.GeoDataFrame(geometry=[search_area_geometry], crs="28992")
+
+
+
+
 
 
 
@@ -594,7 +1172,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     _bro_api_params = _inspect.signature(geost.bro_api_read).parameters
+
+
+
+
 
 
 
@@ -602,7 +1188,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     bhrg = geost.bro_api_read("BHR-G", geometry=dike_section, **_bro_kwargs)
+
+
+
+
 
 
 
@@ -610,7 +1204,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     bhrp = geost.bro_api_read("BHR-P", geometry=dike_section, **_bro_kwargs)
+
+
+
+
 
 
 
@@ -618,7 +1220,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     results = {
+
+
+
+
 
 
 
@@ -626,7 +1236,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
         "BHR-GT": bhrgt,
+
+
+
+
 
 
 
@@ -634,7 +1252,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
         "CPT": cpts
+
+
+
+
 
 
 
@@ -642,7 +1268,15 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
     print(f"Extracted data from bro location for {name} with centroid {centroid} and radius {radius_distance} km: {c}")
+
+
+
+
 
 
 
@@ -650,11 +1284,23 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
         map = visualize_all_locations_on_map(centroids, names)
 
 
 
+
+
+
+
         map.save("locations_map.html")
+
+
+
+
 
 
 
@@ -670,15 +1316,39 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 def extract_data_project_file(data_cross_sections, output_dir, copy=True):
+
+
+
+
 
 
 
     if not data_cross_sections:
 
+
+
         print("  Skipping project file extraction: no cross-section data")
 
+
+
         return {"project": {}}
+
+
+
+
 
 
 
@@ -686,7 +1356,15 @@ def extract_data_project_file(data_cross_sections, output_dir, copy=True):
 
 
 
+
+
+
+
     project_number = data_cross_sections['doc'][:7]  # Assuming the project number is the first 7 characters of the doc ID
+
+
+
+
 
 
 
@@ -694,7 +1372,15 @@ def extract_data_project_file(data_cross_sections, output_dir, copy=True):
 
 
 
+
+
+
+
         "project": {}
+
+
+
+
 
 
 
@@ -702,7 +1388,15 @@ def extract_data_project_file(data_cross_sections, output_dir, copy=True):
 
 
 
+
+
+
+
     files_downloaded, metadata = download_files_from_project(token, output_dir, project_number, copy=copy)
+
+
+
+
 
 
 
@@ -710,7 +1404,15 @@ def extract_data_project_file(data_cross_sections, output_dir, copy=True):
 
 
 
+
+
+
+
     for file_loc, meta in zip(files_downloaded, metadata):
+
+
+
+
 
 
 
@@ -718,7 +1420,15 @@ def extract_data_project_file(data_cross_sections, output_dir, copy=True):
 
 
 
+
+
+
+
         if exp_type not in data["project"]:
+
+
+
+
 
 
 
@@ -726,7 +1436,15 @@ def extract_data_project_file(data_cross_sections, output_dir, copy=True):
 
 
 
+
+
+
+
         data["project"][exp_type].append({
+
+
+
+
 
 
 
@@ -734,7 +1452,15 @@ def extract_data_project_file(data_cross_sections, output_dir, copy=True):
 
 
 
+
+
+
+
             "metadata": meta
+
+
+
+
 
 
 
@@ -742,7 +1468,19 @@ def extract_data_project_file(data_cross_sections, output_dir, copy=True):
 
 
 
+
+
+
+
     return data
+
+
+
+
+
+
+
+
 
 
 
@@ -754,7 +1492,15 @@ def extract_data_bro(data_cross_sections, radius_distance=0.25, plot=False):
 
 
 
+
+
+
+
     # Layer 1: GeolabSuiteApi
+
+
+
+
 
 
 
@@ -762,11 +1508,27 @@ def extract_data_bro(data_cross_sections, radius_distance=0.25, plot=False):
 
 
 
+
+
+
+
         "cross_section": {}
 
 
 
+
+
+
+
     }
+
+
+
+
+
+
+
+
 
 
 
@@ -776,19 +1538,37 @@ def extract_data_bro(data_cross_sections, radius_distance=0.25, plot=False):
 
     if not data_cross_sections:
 
+
+
         print("  Skipping BRO extraction: no cross-section data")
 
+
+
         return data
+
+
 
     location = data_cross_sections.get('location') or {}
 
+
+
     place_name = location.get('place_name') if location else None
+
+
 
     if not place_name:
 
+
+
         print("  Skipping BRO extraction: no place_name in location")
 
+
+
         return data
+
+
+
+
 
 
 
@@ -796,7 +1576,15 @@ def extract_data_bro(data_cross_sections, radius_distance=0.25, plot=False):
 
 
 
+
+
+
+
     data["cross_section"] = {
+
+
+
+
 
 
 
@@ -804,7 +1592,15 @@ def extract_data_bro(data_cross_sections, radius_distance=0.25, plot=False):
 
 
 
+
+
+
+
         "bro_data": bro_data,
+
+
+
+
 
 
 
@@ -812,7 +1608,15 @@ def extract_data_bro(data_cross_sections, radius_distance=0.25, plot=False):
 
 
 
+
+
+
+
         "centroid": centroid,
+
+
+
+
 
 
 
@@ -820,11 +1624,23 @@ def extract_data_bro(data_cross_sections, radius_distance=0.25, plot=False):
 
 
 
+
+
+
+
     }
 
 
 
+
+
+
+
     return data
+
+
+
+
 
 
 

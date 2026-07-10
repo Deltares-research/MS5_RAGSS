@@ -181,23 +181,38 @@ def extract_data_from_bro_location(place_name, radius_distance=0.25, plot=False)
         output_dir="cpts",
         interpret_cpt=False,
     )
+    # POP the plot_settings key to avoid plotting in the read_cpts function
+    if c:
+        for counter, dc in enumerate(c):
+            dc.pop("plot_settings", None)
+            # make also arrays into lists for json serialization
+            # loop over all keys in dc and convert numpy arrays to lists
+            for key in dc.keys():
+                if isinstance(dc[key], (list, tuple)):
+                    dc[key] = list(dc[key])
+                elif hasattr(dc[key], "tolist"):
+                    dc[key] = dc[key].tolist()
+        c[counter] = dc
     cpts.append(c)
     # create a bbox as a gpd.GeoDataFrame so that we can use geost
     search_area_geometry = shapely.geometry.Point(centroid.x, centroid.y).buffer(
         radius_distance * 1000
     )  # buffer in meters
     dike_section = gpd.GeoDataFrame(geometry=[search_area_geometry], crs="28992")
-    import inspect as _inspect
-    _bro_api_params = _inspect.signature(geost.bro_api_read).parameters
-    _bro_kwargs = {"crs": "28992"} if "crs" in _bro_api_params else {}
-    bhrg = geost.bro_api_read("BHR-G", geometry=dike_section, **_bro_kwargs)
-    bhrgt = geost.bro_api_read("BHR-GT", geometry=dike_section, **_bro_kwargs)
-    bhrp = geost.bro_api_read("BHR-P", geometry=dike_section, **_bro_kwargs)
-    # cpt = geost.bro_api_read("CPT", geometry=dike_section, **_bro_kwargs)
-    results = {"BHR-G": bhrg, "BHR-GT": bhrgt, "BHR-P": bhrp, "CPT": cpts}
-    print(
-        f"Extracted data from bro location for {name} with centroid {centroid} and radius {radius_distance} km: {c}"
-    )
+    bhrg = geost.bro_api_read("BHR-G", geometry=dike_section, crs="28992")
+    bhrg_data = bhrg.data.to_dict()  # Convert to dictionary for easier handling
+    bhrgt = geost.bro_api_read("BHR-GT", geometry=dike_section, crs="28992")
+    bhrgt_data = bhrgt.data.to_dict()  # Convert to dictionary for easier handling
+    bhrp = geost.bro_api_read("BHR-P", geometry=dike_section, crs="28992")
+    bhrp_data = bhrp.data.to_dict()  # Convert to dictionary for easier handling
+    #cpt = geost.bro_api_read("CPT", geometry=dike_section, crs="28992")
+    results = {
+        "BHR-G": bhrg_data,
+        "BHR-GT": bhrgt_data,
+        "BHR-P": bhrp_data,
+        "CPT": cpts
+    }
+    print(f"Extracted data from bro location for {name} with centroid {centroid} and radius {radius_distance} km: {c}")
     if plot:
 
         map = visualize_all_locations_on_map(centroids, names)

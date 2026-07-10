@@ -9,7 +9,6 @@ from tqdm import tqdm
 from ms5_ragss.data_processing.chunk import chunk_text
 from ms5_ragss.utils import MainLithology5104
 
-
 def load_and_split_pdfs(
     pdf_files: list[str],
     chunk_size: int = 500,
@@ -17,7 +16,6 @@ def load_and_split_pdfs(
 ) -> list[list[str]]:
     """
     Load and split PDF files into chunks.
-
     Parameters
     ----------
     pdf_files : list of str
@@ -26,14 +24,12 @@ def load_and_split_pdfs(
         Size of each chunk. Default is 500.
     chunk_overlap : int, optional
         Number of overlapping characters between chunks. Default is 200.
-
     Returns
     -------
     list of list of str
         A list containing lists of text chunks for each PDF file.
     """
     all_chunks = []
-
     for pdf_file in tqdm(pdf_files):
         loader = PyMuPDFLoader(pdf_file)
         try:
@@ -42,9 +38,7 @@ def load_and_split_pdfs(
             all_chunks += chunks
         except Exception as e:
             print(f"Error processing {pdf_file}: {e}")
-
     return all_chunks
-
 
 def async_load_and_split_pdfs(
     pdf_files: list[str],
@@ -53,7 +47,6 @@ def async_load_and_split_pdfs(
 ) -> list[list[str]]:
     """
     Asynchronously load and split PDF files into chunks.
-
     Parameters
     ----------
     pdf_files : list of str
@@ -62,7 +55,6 @@ def async_load_and_split_pdfs(
         Size of each chunk. Default is 500.
     chunk_overlap : int, optional
         Number of overlapping characters between chunks. Default is 200.
-
     Returns
     -------
     list of list of str
@@ -72,7 +64,6 @@ def async_load_and_split_pdfs(
     result = asyncio.run(cr)
     return result
 
-
 async def __async_load_and_split_pdfs(
     pdf_files: list[str],
     chunk_size: int = 500,
@@ -80,7 +71,6 @@ async def __async_load_and_split_pdfs(
 ) -> list[list[str]]:
     """
     Asynchronously load and split PDF files into chunks.
-
     Parameters
     ----------
     pdf_files : list of str
@@ -89,7 +79,6 @@ async def __async_load_and_split_pdfs(
         Size of each chunk. Default is 500.
     chunk_overlap : int, optional
         Number of overlapping characters between chunks. Default is 200.
-
     Returns
     -------
     list of list of str
@@ -97,7 +86,6 @@ async def __async_load_and_split_pdfs(
     """
     loop = asyncio.get_running_loop()
     all_chunks = []
-
     async def process_pdf(pdf_file):
         loader = PyMuPDFLoader(pdf_file)
         try:
@@ -106,24 +94,19 @@ async def __async_load_and_split_pdfs(
             return chunks
         except Exception as e:
             print(f"Error processing {pdf_file}: {e}")
-
     tasks = [process_pdf(pdf_file) for pdf_file in pdf_files]
     for f in tqdm(asyncio.as_completed(tasks), total=len(tasks)):
         chunks = await f
         all_chunks += chunks
-
     return all_chunks
-
 
 def describe_dino_borehole_layerdata(row: pd.Series) -> Document:
     """
     Generate a description of the LayeredData object.
-
     Parameters
     ----------
     layerdata : LayeredData
         The LayeredData object to describe.
-
     Returns
     -------
     Document
@@ -137,7 +120,6 @@ def describe_dino_borehole_layerdata(row: pd.Series) -> Document:
         "y": row["y"],
     }
     return Document(page_content=description, metadata=metadata)
-
 
 def index_documents(documents: list[Document]) -> list[Document]:
     """

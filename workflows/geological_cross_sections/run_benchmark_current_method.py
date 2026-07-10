@@ -18,7 +18,6 @@ try:
 except ModuleNotFoundError:
     from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
     from langchain_core.outputs import ChatGeneration, ChatResult
-
     shim = types.ModuleType("langchain.schema")
     shim.AIMessage = AIMessage
     shim.ChatGeneration = ChatGeneration
@@ -55,18 +54,14 @@ MODEL_NAME = "qwen3:latest"
 # Set to True if you want PNG crops for predicted cross-sections.
 PLOT_IMAGES = True
 
-
 def main():
     BENCHMARK_RUN_DIR.mkdir(parents=True, exist_ok=True)
     OUTPUT_CROPS_DIR.mkdir(parents=True, exist_ok=True)
-
     figures = collect_figures_from_docling_pickles(str(BENCHMARK_DIR))
     write_ndjson(figures, ALL_FIGURES_OUT)
-
     llm = DeltaresOllamaLLM(base_url=BASE_URL, model_name=MODEL_NAME)
     predicted = {}
     total_docs = len(figures)
-
     try:
         for idx, (doc_name, doc_figures) in enumerate(figures.items(), start=1):
             print(f"Running classifier for document {idx}/{total_docs}: {doc_name}")
@@ -78,18 +73,14 @@ def main():
             )
             if doc_name in doc_predicted:
                 predicted[doc_name] = doc_predicted[doc_name]
-
             # Save after each document so manual stops keep partial progress.
             write_ndjson(predicted, CROSS_SECTIONS_OUT)
     except KeyboardInterrupt:
         print("Interrupted by user. Partial cross-section predictions were saved.")
-
     write_ndjson(predicted, CROSS_SECTIONS_OUT)
-
     # Convenience pointers to quickly locate most recent run artifacts.
     (BENCHMARK_RESULTS_ROOT / "latest_run.txt").write_text(RUN_ID, encoding="utf-8")
     (OUTPUT_CROSS_SECTIONS_ROOT / "latest_run.txt").write_text(RUN_ID, encoding="utf-8")
-
     run_info = {
         "run_id": RUN_ID,
         "benchmark_dir": str(BENCHMARK_DIR),
@@ -103,7 +94,6 @@ def main():
     (BENCHMARK_RUN_DIR / "run_info.json").write_text(
         json.dumps(run_info, indent=2, ensure_ascii=False), encoding="utf-8"
     )
-
     print(f"Run ID: {RUN_ID}")
     print(f"Saved all figures: {ALL_FIGURES_OUT}")
     print(f"Saved cross-section predictions: {CROSS_SECTIONS_OUT}")
@@ -111,7 +101,6 @@ def main():
     print(f"Documents processed: {len(figures)}")
     print(f"Predicted docs with cross-sections: {len(predicted)}")
     print(f"Predicted figures: {sum(len(v) for v in predicted.values())}")
-
 
 if __name__ == "__main__":
     main()

@@ -18,13 +18,11 @@ COMMON_SENSE_NL = (
     "/no_think"
 )
 
-
 class ChatPersonality(StrEnum):
     """
     Enum for chat personalities used in the chatbot. The strings provided are used as
     system prompts to guide the LLM's responses.
     """
-
     EXPERT_EARTH_SCIENTIST = (
         "You are an expert earth scientist and a helpful assistant. "
         "You will be given a context and a question or statement. "

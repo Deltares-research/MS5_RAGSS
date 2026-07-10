@@ -32,7 +32,6 @@ from docling.document_converter import (
 )
 from docling.exceptions import ConversionError
 
-
 def configure_docling_pipeline():
     pipeline_options = PdfPipelineOptions()
     pipeline_options.do_picture_description = True
@@ -53,7 +52,6 @@ def configure_docling_pipeline():
     pipeline_options.images_scale = 1.0
     pipeline_options.generate_picture_images = False
     pipeline_options.do_ocr = True
-
     converter = DocumentConverter(
         format_options={
             InputFormat.PDF: PdfFormatOption(
@@ -63,10 +61,8 @@ def configure_docling_pipeline():
     )
     return converter
 
-
 def convert_pdf_to_docling(pdf, converter):
     import time
-
     start = time.time()
     try:
         doc = converter.convert(pdf).document
@@ -77,18 +73,15 @@ def convert_pdf_to_docling(pdf, converter):
     print(f"Conversion took {end - start} seconds.")
     return doc
 
-
 def save_docling_document(doc, out_dir=Path("converted_docs")):
     out_dir.mkdir(parents=True, exist_ok=True)
     with open(out_dir / f"{doc.name}.pkl", "wb") as f:
         pickle.dump(doc, f)
 
-
 def convert_all_pdfs_in_directory(directory, output_dir):
     error_log = []
     pdf_files = list(Path(directory).rglob("*.pdf"))
     counter = 0
-
     for pdf in pdf_files:
         counter += 1
         # check if the pdf has already been converted by looking for a corresponding PKL file
@@ -106,7 +99,6 @@ def convert_all_pdfs_in_directory(directory, output_dir):
             error_log.append(pdf)
     return error_log
 
-
 def download_and_save_pdfs(title_list, url, path_to_save):
     for title in title_list:
         # get the pdf from the url
@@ -114,7 +106,6 @@ def download_and_save_pdfs(title_list, url, path_to_save):
         # save to path_to_save with the same name as title
         with open(f"{path_to_save}/{title}", "wb") as f:
             f.write(response.content)
-
 
 if __name__ == "__main__":
     p_drive = r"P:\11211476-ragss"

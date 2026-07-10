@@ -5,12 +5,15 @@ import shutil
 
 lookup_directories = [
     r"P:\11211476-ragss\docling_exports_v2",
-    r"P:\11211476-ragss\docs_from_kennisbank\converted_docs"
+    r"P:\11211476-ragss\docs_from_kennisbank\converted_docs",
 ]
 
-
 # open the csv file and print the first 5 rows it is utf-8 encoded
-df = pd.read_csv(r"workflows\geological_cross_sections\benchmarks_cross_section.csv", encoding="latin-1", delimiter=";")
+df = pd.read_csv(
+    r"workflows\geological_cross_sections\benchmarks_cross_section.csv",
+    encoding="latin-1",
+    delimiter=";",
+)
 
 # first column is doc location copy paste each doc to a new directory called "benchmark_cross_sections_docs" and keep the same file name but change the extension to .pdf
 # group by doc and loop through the groups
@@ -42,7 +45,9 @@ for doc, group in groups:
                 shutil.copy(potential_pkl_location, new_pkl_file_name)
                 print(f"Copied {potential_pkl_location} to {new_pkl_file_name}")
             except Exception as e:
-                print(f"Error copying {potential_pkl_location} to {new_pkl_file_name}: {e}")
+                print(
+                    f"Error copying {potential_pkl_location} to {new_pkl_file_name}: {e}"
+                )
             break
     # copy the file to the new location
     try:
@@ -55,4 +60,3 @@ for doc, group in groups:
         print(f"Copied {doc_location} to {new_file_name}")
     except Exception as e:
         print(f"Error copying {doc_location} to {new_file_name}: {e}")
-

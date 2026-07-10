@@ -30,7 +30,6 @@ import fitz  # PyMuPDF
 
 P_DRIVE_PDFs = "/p/11211476-ragss/database/literature_reports/Literature Hijma"
 
-
 def find_pdf_path(directory, pdf_name):
     """
     Search for a PDF file in the specified directory matching the given name.
@@ -44,7 +43,6 @@ def find_pdf_path(directory, pdf_name):
     if search:
         return search[0]
     return None
-
 
 def _find_pdf_with_fallback(
     primary_dir: str, pdf_name: str, pkl_file: pathlib.Path
@@ -63,17 +61,14 @@ def _find_pdf_with_fallback(
         return str(path)
     return ""
 
-
 def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
     """
     Extract figure metadata and optionally images from a Docling document object.
-
     Args:
         data: Docling document object loaded from a PKL file.
         global_figures: dict to accumulate results across documents.
         pkl_file: path to the original PKL file (for reference in metadata).
         plot: if True, also extract and save figure images from the original PDF.
-
     Returns:
         Updated global_figures dict with entries for the current document.
     """
@@ -130,11 +125,9 @@ def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
             )
     return global_figures
 
-
 def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
     """
     Extract a figure from PDF using Docling-style bbox.
-
     Args:
         pdf_path (str): Path to the PDF.
         page_num (int): Page index (0-based).
@@ -144,10 +137,8 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
     """
     doc = fitz.open(pdf_path)
     page = doc[page_num]
-
     # Page height needed if coords are TOPLEFT
     page_height = page.rect.height
-
     if str(bbox_dict["coord_origin"]).endswith("BOTTOMLEFT"):
         # Convert top-left coords to bottom-left coords
         bbox = (
@@ -159,13 +150,10 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
     else:
         # Already bottom-left coords
         bbox = (bbox_dict["l"], bbox_dict["b"], bbox_dict["r"], bbox_dict["t"])
-
     rect = fitz.Rect(bbox)
     pix = page.get_pixmap(clip=rect, dpi=dpi)
     # if path does not exist, create it
     out_dir = pathlib.Path(out_path).parent
     out_dir.mkdir(parents=True, exist_ok=True)
     pix.save(out_path)
-
     return out_path
-

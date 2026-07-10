@@ -39,7 +39,6 @@ LOG_FILE = (
     HERE / f"pipeline_run_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}.log"
 )
 
-
 def run():
     log_lines = []
 
@@ -48,21 +47,16 @@ def run():
         line = f"[{timestamp}] {msg}"
         print(line)
         log_lines.append(line)
-
     log(f"Pipeline started — log file: {LOG_FILE.name}")
     log(f"Python: {PYTHON}")
     log("")
-
     overall_start = datetime.datetime.now()
-
     for label, script_path in STEPS:
         log("=" * 60)
         log(label)
         log(f"Script: {script_path.name}")
         log("=" * 60)
-
         step_start = datetime.datetime.now()
-
         # Run the script, streaming output live to console and capturing for log
         proc = subprocess.Popen(
             [PYTHON, str(script_path)],
@@ -73,26 +67,21 @@ def run():
             errors="replace",
             cwd=str(HERE),
         )
-
         step_lines = []
         for line in proc.stdout:
             line = line.rstrip("\n")
             print(line)
             step_lines.append(line)
-
         proc.wait()
         elapsed = datetime.datetime.now() - step_start
         log_lines.extend(step_lines)
-
         if proc.returncode != 0:
             log(f"FAILED with exit code {proc.returncode} after {elapsed}")
             log("Pipeline aborted.")
             _write_log(LOG_FILE, log_lines)
             sys.exit(proc.returncode)
-
         log(f"Completed in {elapsed}")
         log("")
-
     total = datetime.datetime.now() - overall_start
     log("=" * 60)
     log(f"All steps completed successfully in {total}")
@@ -100,14 +89,11 @@ def run():
         f"Results in: P:\\11212711-ragsms5\\docs_from_kennisbank\\fab_test_subset\\figures\\comparison\\"
     )
     log("=" * 60)
-
     _write_log(LOG_FILE, log_lines)
-
 
 def _write_log(path: pathlib.Path, lines: list[str]):
     path.write_text("\n".join(lines), encoding="utf-8")
     print(f"\nLog saved → {path}")
-
 
 if __name__ == "__main__":
     run()

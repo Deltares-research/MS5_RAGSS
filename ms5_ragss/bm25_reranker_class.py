@@ -1,7 +1,6 @@
 import math
 from collections import Counter
 
-
 class Bm25ReRanker:
     """BM25 re-ranker for a small corpus.
     Args:

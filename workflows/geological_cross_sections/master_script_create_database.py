@@ -235,12 +235,18 @@ if __name__ == "__main__":
                     logging=LOGGING,
                 )
                 if is_cross_section:
+        
+                    last_record = extract_figure_context(
+                        doc_name, fig_id, fig_info, data, llm, rag_stores=rag_stores
+                    )
+                    if last_record is None:
+                        print(
+                            f"  → WARNING: No context extracted for {fig_id} in {doc_name}, skipping."
+                        )
+                        continue
                     cross_section_figures[(doc_name, fig_id)] = fig_path
                     print(
                         f"  → ACCEPTED cross-section: {fig_id}. Extracting context ..."
-                    )
-                    last_record = extract_figure_context(
-                        doc_name, fig_id, fig_info, data, llm, rag_stores=rag_stores
                     )
                     print(f"  → Extracting BRO data ...")
                     data_geo = extract_data_bro(

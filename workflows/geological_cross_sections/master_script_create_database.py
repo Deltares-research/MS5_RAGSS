@@ -272,10 +272,10 @@ if __name__ == "__main__":
                     "data_project": data_project,
                     "figures": doc_cross_section_figures,
                 }
-            with open(OUTPUT_PICKLE, "ab") as f:
-                pickle.dump(doc_entry, f)
-            print(f"  → Saved record for {doc_name} to {OUTPUT_PICKLE}")
-            total_docs_saved += 1
+                with open(OUTPUT_PICKLE, "ab") as f:
+                    pickle.dump(doc_entry, f)
+                print(f"  → Saved record for {doc_name} to {OUTPUT_PICKLE}")
+                total_docs_saved += 1
     print(
         f"\nDone. {total_docs_saved} document records ({len(cross_section_figures)} figures total) → {OUTPUT_PICKLE}"
     )

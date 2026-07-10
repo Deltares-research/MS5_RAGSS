@@ -1,140 +1,26 @@
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-
-[project]
-name = "ms5_ragss"
-dynamic = ["version"]
-maintainers = []
-description = "A project for connecting and searching Deltares index."
-readme = "README.md"
-license = {text = "MIT"}
-keywords = [
-    "rag",
-    "llm",
-    "subsurface",
-    "deltares", 
-]
-classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
-    "Intended Audience :: Science/Research",
-    "Topic :: Scientific/Engineering",
-    "License :: OSI Approved :: MIT License",
-    "Operating System :: OS Independent",
-    "Programming Language :: Python",
-    "Programming Language :: Python :: 3.12",
-    "Topic :: Scientific/Engineering",
-]
-requires-python = ">=3.12"
-dependencies = [
-    "azure-core",
-    "azure-search-documents",
-    "matplotlib", 
-    "pillow",
-	"faiss-cpu",
-	"transformers>=4.20.0",
-	"scikit-learn>=1.0.0",
-	"geodatareader @ git+https://github.com/PlatypusBytes/GeoDataReader",
-	"d-geolib-plus @ git+https://github.com/Deltares/GEOLib-Plus", 
-    "clip", 
-    "docling-core", 
-    "docling[vlm]", 
-    "ipython", 
-    "pymupdf", 
-    "langchain-docling" , "pymilvus[milvus-lite]>=2.6.2,<3", "chromadb>=1.1.0,<2", "geotext>=0.4.0,<0.5", "neo4j>=6.0.2,<7", "pyvis>=0.3.2,<0.4", "dask[distributed]>=2025.10.0,<2026", "bokeh>=3.8.0,<4", "gravis>=0.1.0,<0.2", "ollama>=0.6.1,<0.7", "graphviz>=0.21,<0.22", "netgraph>=4.13.2,<5"]
-
-[project.urls]
-Homepage = "https://github.com/Deltares-research/MS5_RAGSS"
-Repository = "https://github.com/Deltares-research/MS5_RAGSS"
-Issues = "https://github.com/Deltares-research/MS5_RAGSS/issues"
-
-[tool.hatch.version]
-path = "src/ms5_ragss/__init__.py"
-
-[tool.hatch.metadata]
-allow-direct-references = true
-
-[tool.hatch.build.targets.sdist]
-only-include = ["src/ms5_ragss", "tests"]
-
-[tool.pixi.workspace]
-channels = ["conda-forge"]
-platforms = ["win-64", "linux-64"]
-
-[tool.pixi.dependencies]
-python = ">=3.12"
-azure-core = "*" 
-azure-search-documents = "*"
-matplotlib = "*"
-black = "*"
-pytest = "*"
-pytest-cov = "*"
-pytest-mock = "*"
-ruff = "*"
-sphinx = "*"
-pip = "*"
-langchain = "*"
-langchain-community = "*"
-langchain-huggingface = "*"
-bs4 = "*"
-sentence-transformers = "*"
-transformers = "*"
-scikit-learn = "*"
-streamlit = "*"
-pydantic = ">=2.11.7,<3"
-datasets = ">=2.14.0,<2.15.0"
-pypdf = ">=6.1.3,<7"
-networkx = ">=3.5,<4"
-plotly = ">=6.4.0,<7"
-nbformat = ">=5.10.4,<6"
-contextily = ">=1.7.0,<2"
-xyzservices = ">=2025.11.0,<2026"
-folium = ">=0.20.0,<0.21"
-
-[tool.pixi.pypi-dependencies]
-ms5_ragss = { path = ".", editable = true }
-geost = "*"
-langchain-ollama = "*"
-torch = "*"
-torchvision = "*"
-torchaudio = "*"
-
-[tool.pixi.tasks]
-test = "python -m pytest --verbose --cov=src --cov-report xml --cov-report term"
-docs = "sphinx-build -b html docs ./docs/build"
-format = "black ."
-lint = "ruff check --fix ./src"
-
-[tool.pixi.feature.py312.dependencies]
-python = "3.12.*"
-
-[tool.pixi.environments]
-default = { features = ["py312"], solve-group = "py312" }
-py312 = { features = ["py312"], solve-group = "py312" }
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
 
 [tool.pytest.ini_options]
-testpaths = [
-    "tests",
-]
-markers = [
-	"unittest: test of single component",
-	"integrationtest: test of multiple components",
-]
+testpaths = ["./tests"]
 
-[tool.coverage.report]
-exclude_lines = [
-  "pragma: no cover",
-]
+[tool.mypy]
+check_untyped_defs = true
+disallow_any_generics = true
+ignore_missing_imports = true
+no_implicit_optional = true
+show_error_codes = true
+strict_equality = true
+warn_redundant_casts = true
+warn_return_any = true
+warn_unreachable = true
+warn_unused_configs = true
+no_implicit_reexport = true
 
 [tool.black]
-line-length = 88
+force-exclude = '\.py$'
 
 [tool.ruff]
-line-length = 88
-target-version = "py312"
-
-[tool.ruff.lint]
-select = ["F", "E", "W", "N", "I001", "NPY201"]
-ignore = ["F401", "E501", "F811"]
-unfixable = ["F401"]
-pydocstyle.convention = "numpy"
+exclude = ["**/*.py"]
+select = []

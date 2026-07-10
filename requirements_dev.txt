@@ -1,0 +1,27 @@
+setuptools>=68
+wheel>=0.42
+# Git-hosted dependencies
+GeoDataReader @ git+https://github.com/PlatypusBytes/GeoDataReader.git
+# Testing
+pytest==7.4.2
+pytest-cov>=6.0
+pytest-mock>=3.14
+tox>=4.23
+mypy>=1.13
+d-geolib-plus @ git+https://github.com/Deltares/GEOLib-Plus.git
+geost>=0.2.0
+folium>=0.20.0
+# Linting & formatting
+pre-commit==3.6.2
+yapf==0.43.0
+flake8==7.0.0
+langchain-text-splitters>=0.3
+langchain-community>=0.3
+# Docs
+Sphinx==7.4.7
+sphinx-rtd-theme==3.0.2
+sphinxcontrib-bibtex==2.6.3
+
+# Additional dev utilities
+beautifulsoup4>=4.12
+matplotlib>=3.9.3

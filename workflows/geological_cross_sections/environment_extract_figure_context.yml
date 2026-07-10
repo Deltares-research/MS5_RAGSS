@@ -1,0 +1,64 @@
+# Conda environment for extract_figure_context.py on the cluster.
+#
+# Usage:
+#   conda env create -f environment_extract_figure_context.yml
+#   conda activate extract_context
+#
+# Then install the two internal packages:
+#   pip install -e /path/to/MS5_RAGSS        # for ms5_ragss + DeltaresOllamaLLM
+#   pip install dllmforge                    # for LangchainAPI (Azure path only)
+#
+# Note: docling versions are pinned — they must match the versions used to
+# create the PKL files, otherwise unpickling will raise AttributeError.
+
+name: extract_context
+
+channels:
+  - conda-forge
+  - defaults
+
+dependencies:
+  - python=3.12
+  - pip
+
+  # ---------------------------------------------------------------------------
+  # Packages available on conda-forge
+  # ---------------------------------------------------------------------------
+  - requests=2.32.5
+  - urllib3=2.6.3
+  - pydantic=2.12.5
+  - pillow=12.1.1
+  - lxml=6.0.2
+  - openpyxl=3.1.5
+  - pyyaml=6.0.3
+  - packaging=25.0
+  - tenacity=9.1.4
+  - tabulate=0.9.0
+
+  # ---------------------------------------------------------------------------
+  # Packages installed via pip (not on conda-forge or need exact pinning)
+  # ---------------------------------------------------------------------------
+  - pip:
+    # Pydantic core
+    - pydantic-core==2.41.5
+    - annotated-types==0.7.0
+
+    # Docling — pin exactly to match PKL-producing environment
+    - docling==2.74.0
+    - docling-core==2.65.1
+    - docling-ibm-models==3.11.0
+    - docling-parse==5.3.3
+    - pypdfium2==5.5.0
+    - filetype==1.2.0
+    - python-pptx==1.0.2
+    - python-docx==1.2.0
+    - latex2mathml==3.78.1
+    - marko==2.2.2
+    - omegaconf==2.3.0
+
+    # LangChain
+    - langchain==0.3.28
+    - langchain-core==0.3.83
+    - langchain-community==0.3.31
+    - jsonpatch==1.33
+    - jsonpointer==3.0.0

@@ -21,17 +21,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            python-version: '3.11'
-            tox-env: py311
-          - os: ubuntu-latest
             python-version: '3.12'
             tox-env: py312
           - os: ubuntu-latest
             python-version: '3.13'
             tox-env: py313
-          - os: windows-latest
-            python-version: '3.11'
-            tox-env: py311
           - os: windows-latest
             python-version: '3.12'
             tox-env: py312
@@ -41,6 +35,9 @@ jobs:
     steps:
       - name: Check out repo
         uses: actions/checkout@v4
+      - name: Enable Git long paths on Windows
+        if: runner.os == 'Windows'
+        run: git config --system core.longpaths true
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:

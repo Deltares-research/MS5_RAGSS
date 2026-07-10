@@ -1,0 +1,51 @@
+# Layer 4 data section keywords
+# ─────────────────────────────────────────────────────────────────────────────
+# Section headings containing any of these words will be pulled into the
+# Layer 4-data evidence bucket: results chapters, annexes, appendices, and
+# investigation summaries where borehole/CPT identifiers typically appear.
+#
+# One keyword per line. Lines starting with # are comments and are ignored.
+# Multi-word phrases are supported.
+
+# ── English ──────────────────────────────────────────────────────────────────
+results
+annex
+appendix
+field investigation
+field work
+fieldwork
+laboratory
+lab tests
+borehole
+boring log
+cpt
+cone penetration
+soil profile
+testing
+measurements
+data
+investigation results
+subsurface
+ground investigation
+
+# ── Dutch ─────────────────────────────────────────────────────────────────────
+resultaten
+bijlage
+appendix
+veldwerk
+veldonderzoek
+laboratorium
+laboratoriumproeven
+boring
+boringen
+sondering
+sonderingen
+grondonderzoek
+grondprofiel
+metingen
+proeven
+grondmonsters
+onderzoeksresultaten
+proefresultaten
+subgrond
+bodemonderzoek

@@ -1,0 +1,93 @@
+
+[
+  {
+    "id": 4,
+    "file_name": "Sejrupetal_2016_Geology.pdf",
+    "file_path": "P:/11211476-ragss/database/literature_reports/Literature Hijma/Broad literature/Ice sheets Europe",
+    "question": "How do freshwater input proxies from deep-sea cores correlate with the proposed ice sheet collapse?",
+    "answer": "They indicate phases of overflow drainage from a North Sea ice-dammed lake, consistent with the timing of the collapse and final unzipping of the BIS and FIS near 18.5 ka.",
+    "section_type": "Section",
+    "include": "Yes"
+  },
+  {
+    "id": 5,
+    "file_name": "LabanvdMeer_2011_DevelopQS.pdf",
+    "file_path": "P:/11211476-ragss/database/literature_reports/Literature Hijma/Broad literature/Ice sheets Europe",
+    "question": "Which glaciation first covered the northern Netherlands and southern North Sea?",
+    "answer": "The Elsterian glaciation, when British and Scandinavian ice coalesced.",
+    "section_type": "Section",
+    "include": "Yes"
+  },
+  {
+    "id": 6,
+    "file_name": "Schroot et al, 2005, Surface and subsurface expressions of gas seepage to the seabed.pdf",
+    "file_path": "P:/11211476-ragss/database/literature_reports/Literature Hijma/Broad literature/Geoloy NCP/Literature Sytze North Sea",
+    "question": "What was the carbon isotopic composition (d13C) of methane in Zhang and Krooss’s diffusion experiment starting point?",
+    "answer": "70 %",
+    "section_type": "Section",
+    "include": "Yes"
+  },
+{
+    "id": 7,
+    "file_name": "Massey_2008_JQS.pdf",
+    "file_path": "P:/11211476-ragss/database/literature_reports/Literature Hijma/Broad literature/Sea level Europe",
+    "question": "What kind of geology do the basal sediments at Bantham sand have and from which depth?",
+    "answer": "Basal sediments at Bantham Sands comprise fractured slates below 12.50 m OD",
+    "section_type": "Section",
+    "include": "Yes"
+  },
+{
+  "id": 8,
+  "file_name": "",
+  "file_path": "",
+  "question": "Describe the process of backward erosion piping below a levee",
+  "answer": "",
+  "section_type": "General",
+  "include": "Yes"
+},
+{
+  "id": 9,
+  "file_name": "",
+  "file_path": "",
+  "question": "In which period did Britain become disconnected from the European continent during periods of sea-level highstand?",
+  "answer": "",
+  "section_type": "General",
+  "include": "Yes"
+},
+{
+  "id": 10,
+  "file_name": "",
+  "file_path": "",
+  "question": "Did Neanderthals live in The Netherlands?",
+  "answer": "",
+  "section_type": "General",
+  "include": "Yes"
+},
+{
+  "id": 11,
+  "file_name": "2025_Hijmaetal_Nature.pdf",
+  "file_path": "P:\\11211476-ragss\\database\\literature_reports\\Literature Hijma\\Hijma papers",
+  "question": "What were peak rates of of the two periods of accelerated sea-level rise in the Early Holocene?",
+  "answer": "Between 8 and 9 mm/yr",
+  "section_type": "Section",
+  "include": "Yes"
+},
+{
+  "id": 12,
+  "file_name": "Holocene-cheniers-in-the-Yangtze-Delta--China_1989_Marine-Geology.pdf",
+  "file_path": "P:\\11211476-ragss\\database\\literature_reports\\Literature Hijma\\Broad literature\\Cheniers_beach ridges",
+  "question": "What is the average air temperature in the Yangtze Delta?",
+  "answer": "15 degrees centigrade",
+  "section_type": "Section",
+  "include": "Yes"
+},
+{
+  "id": 13,
+  "file_name": "Daltonetal_2023_QSR.pdf",
+  "file_path": "P:\\11211476-ragss\\database\\literature_reports\\Literature Hijma\\Broad literature\\Ice sheets Global\\Daltonetal_2023",
+  "question": "Where and when did the initial detachment between the Cordilleran and Laurentide ice sheets occur?",
+  "answer": "Foothills Erratics Train, which was dated to 15,000 years",
+  "section_type": "Section",
+  "include": "Yes"
+}
+]

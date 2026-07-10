@@ -869,9 +869,6 @@ def _is_stability_figure(fig_info: dict) -> bool:
     return False
 
 def extract_figure_context(doc_name, fig_id, fig_info, doc, llm, rag_stores=None):
-    if _is_stability_figure(fig_info):
-        print(f"  → Skipped: stability model figure (Plaxis/DStability/FEM)")
-        return None
     annotation_overrides = _load_annotation_sidecar(doc_name)
     if annotation_overrides and fig_id in annotation_overrides:
         print(f"  [sidecar annotation loaded for {fig_id}]")

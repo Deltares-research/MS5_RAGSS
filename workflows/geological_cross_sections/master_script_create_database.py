@@ -20,7 +20,7 @@ from datetime import datetime
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
 from docling_extract_figures import extract_figures_from_document
 from collect_cross_section_figures import is_figure_a_cross_section
-from extract_figure_context import extract_figure_context
+from extract_figure_context import extract_figure_context, _is_stability_figure
 from rag_store import RagStore, load_rag_stores
 from data_extractor import extract_data_bro, extract_data_project_file
 
@@ -235,18 +235,15 @@ if __name__ == "__main__":
                     logging=LOGGING,
                 )
                 if is_cross_section:
-        
-                    last_record = extract_figure_context(
-                        doc_name, fig_id, fig_info, data, llm, rag_stores=rag_stores
-                    )
-                    if last_record is None:
-                        print(
-                            f"  → WARNING: No context extracted for {fig_id} in {doc_name}, skipping."
-                        )
+                    if _is_stability_figure(fig_info):
+                        print(f"  → REJECTED: stability model figure (Plaxis/DStability/FEM), skipping {fig_id}")
                         continue
                     cross_section_figures[(doc_name, fig_id)] = fig_path
                     print(
                         f"  → ACCEPTED cross-section: {fig_id}. Extracting context ..."
+                    )
+                    last_record = extract_figure_context(
+                        doc_name, fig_id, fig_info, data, llm, rag_stores=rag_stores
                     )
                     print(f"  → Extracting BRO data ...")
                     data_geo = extract_data_bro(
@@ -260,7 +257,7 @@ if __name__ == "__main__":
                             "fig_id": fig_id,
                             "fig_path": str(fig_path),
                             **({} if last_record is None else last_record),
-                            "extracted_data": data_geo,
+                            "extracted_data": _to_builtin(data_geo),
                         }
                     )
             if doc_cross_section_figures:

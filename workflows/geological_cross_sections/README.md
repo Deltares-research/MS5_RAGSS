@@ -21,6 +21,10 @@ Recommended step order
      - LLM access: ensure `ms5_ragss.chat.ChatBot()` can reach an LLM service and appropriate model name is configured.
      - ChromaDB persistence path: `./chroma_db` (ensure disk writable).
 
+Running everything end to end: `run_full_pipeline.sh` in the repository root chains Docling conversion, map
+discovery, map alignment + linked-section CPT review, section descriptions and ML training (see the root README).
+The database build itself is `master_script_create_database.py` (`run_master_script_test.sh`).
+
 Important notes
 - Heavy resource needs: Docling conversions and embedding generation may be slow; run on a machine with sufficient CPU/RAM and consider batching.
 

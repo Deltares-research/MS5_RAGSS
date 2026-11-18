@@ -44,3 +44,32 @@ coverage.xml
 # pixi environments
 .pixi
 *.egg-info
+
+# Run outputs, logs, caches and local data
+*.log
+*.err
+diffusion_test_*
+boreholes/
+cpts/
+downloads/
+elevation_cache/
+dino_figure_diagnostics/
+linked_section_cpt_*
+map_alignment*
+map_alignments*
+map_review_html/
+map_candidates_repaired.json
+gef_*.csv
+gef_extract.json
+section_descriptions.json
+type_of_test_dict.json
+ml_figure_*
+fig_check.png
+extracted_test_figure.png
+*.pptx
+maasvlakte_rotterdam.*
+ms5_ragss/ml/models/
+ms5_ragss/ml/*.npz
+ms5_ragss/ml/*.png
+.pytest_cache/
+pytest-cache-files-*

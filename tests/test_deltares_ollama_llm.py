@@ -13,7 +13,7 @@ except ImportError:
         SystemMessage,
     )
 
-from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM, Metadata
+from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM, ModelMetadata
 
 MODELS = [
     "gemma3:27b",
@@ -44,7 +44,7 @@ class TestDeltaresOllamaLLM:
         llm_instance = DeltaresOllamaLLM(
             base_url=host,
             model_name=model_name,
-            metadata=Metadata(context_window=4096),
+            model_metadata=ModelMetadata(context_window=4096),
         )
         # 2. Prepare your chat history
         messages = []

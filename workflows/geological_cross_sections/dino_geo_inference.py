@@ -105,7 +105,7 @@ def resolve_document_location(fig_info):
 
 @torch.no_grad()
 def is_geological_cross_section_dino(fig_info, dino_bundle, threshold=0.55):
-    """Classify one figure with DINO and return geological-cross-section decision."""
+    """Use the highest geological-section score across four right-angle rotations."""
     tmp_path = None
     try:
 
@@ -120,13 +120,16 @@ def is_geological_cross_section_dino(fig_info, dino_bundle, threshold=0.55):
             fig_info["bbox"],
             tmp_path,
         )
-        image = Image.open(tmp_path).convert("RGB")
-        tensor = dino_bundle["transform"](image).unsqueeze(0).to(dino_bundle["device"])
+        with Image.open(tmp_path) as source:
+            image = source.convert("RGB")
+        rotations = (0, 90, 180, 270)
+        tensor = torch.stack([
+            dino_bundle["transform"](image.rotate(angle, expand=True))
+            for angle in rotations
+        ]).to(dino_bundle["device"])
         logits = dino_bundle["model"](tensor)
-        probs = torch.softmax(logits, dim=1).squeeze(0).cpu()
+        rotation_probs = torch.softmax(logits, dim=1).cpu()
         idx_to_class = dino_bundle["idx_to_class"]
-        predicted_idx = int(torch.argmax(probs).item())
-        predicted_class = idx_to_class.get(predicted_idx, str(predicted_idx))
         geo_idx = None
         for idx, class_name in idx_to_class.items():
 
@@ -134,13 +137,29 @@ def is_geological_cross_section_dino(fig_info, dino_bundle, threshold=0.55):
 
                 geo_idx = idx
                 break
+        best_rotation_index = int(torch.argmax(rotation_probs[:, geo_idx]).item()) if geo_idx is not None else 0
+        probs = rotation_probs[best_rotation_index]
+        predicted_idx = int(torch.argmax(probs).item())
+        predicted_class = idx_to_class.get(predicted_idx, str(predicted_idx))
         geological_prob = float(probs[geo_idx].item()) if geo_idx is not None else 0.0
+        rotation_results = []
+        for angle, scores in zip(rotations, rotation_probs):
+            class_index = int(torch.argmax(scores).item())
+            rotation_results.append({
+                "rotation_degrees": angle,
+                "predicted_class": idx_to_class.get(class_index, str(class_index)),
+                "predicted_prob": float(scores[class_index].item()),
+                "geological_prob": float(scores[geo_idx].item()) if geo_idx is not None else 0.0,
+            })
         is_geo = geological_prob >= threshold
         return {
             "is_geo": is_geo,
             "predicted_class": predicted_class,
             "predicted_prob": float(probs[predicted_idx].item()),
             "geological_prob": geological_prob,
+            "rotation_degrees": rotations[best_rotation_index],
+            "rotation_direction": "counterclockwise",
+            "rotation_results": rotation_results,
         }
     except Exception as exc:
 

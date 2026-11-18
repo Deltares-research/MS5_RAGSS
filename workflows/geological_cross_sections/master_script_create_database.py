@@ -48,24 +48,26 @@ elif _env_override == "local":
     ON_CLUSTER = False
 else:
     ON_CLUSTER = _platform.system() == "Linux"
-
+print(f"Detected environment: {'CLUSTER (Linux)' if ON_CLUSTER else 'LOCAL (Windows)'}")
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
 if ON_CLUSTER:
-    PKL_DIR = "/p/11212711-ragsms5/docs_from_kennisbank/fab_test_subset"
-    OUTPUT_DIR = "/p/11212711-ragsms5/results/fab_subset/extractions"
+    PKL_DIR = "/p/11212711-ragsms5/finegrained_cross_sections/docling"
+    P_DRIVE_PDFs = "/p/11212711-ragsms5/finegrained_cross_sections/docs"
+    OUTPUT_DIR = "/p/11212711-ragsms5/finegrained_cross_sections/extractions"
     DINO_MODEL = (
         "/p/11212711-ragsms5/dino_classifier/trained_dino_classifier/best_dino_geo.pth"
     )
     EMBEDDING_MODEL_PATH = "/p/11212711-ragsms5/embedding_model"
     _VECTORSTORE_BASE = "/p/archivedprojects/11211476-ragss/vectorstores"
 else:
-    PKL_DIR = r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset"
-    OUTPUT_DIR = r"P:\11212711-ragsms5\results\fab_subset\extractions"
+    PKL_DIR = r"P:\11212711-ragsms5\finegrained_cross_sections/docling"
+    OUTPUT_DIR = r"P:\11212711-ragsms5\finegrained_cross_sections\extractions"
     DINO_MODEL = (
         r"P:\11212711-ragsms5\dino_classifier\trained_dino_classifier\best_dino_geo.pth"
     )
+    P_DRIVE_PDFs = r"P:\11212711-ragsms5\finegrained_cross_sections\docs"
     EMBEDDING_MODEL_PATH = r"P:\11212711-ragsms5\embedding_model"
     _VECTORSTORE_BASE = r"P:\archivedprojects\11211476-ragss\vectorstores"
 
@@ -108,7 +110,7 @@ if ON_CLUSTER:
     TEST_DOC_INDEX = None  # None = process all PKL files
 else:
     TEST_MODE = True
-    TEST_DOC_INDEX = 26  # single PKL index for local dev runs
+    TEST_DOC_INDEX = 4  # single PKL index for local dev runs
 
 # Env-var overrides (useful for SBATCH test runs)
 # EXTRACT_TEST_MODE=1  -> force TEST_MODE=True
@@ -124,6 +126,71 @@ if _doc_idx_env:
 # ---------------------------------------------------------------------------
 DINO_THRESHOLD = 0.55
 DINO_HIGH_THRESHOLD = 0.85
+OUTPUT_SCHEMA_VERSION = 1
+
+
+def _to_builtin(value):
+    """Recursively convert common objects to Python builtin serializable types."""
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, pathlib.Path):
+        return str(value)
+    if isinstance(value, dict):
+        return {str(_to_builtin(k)): _to_builtin(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [_to_builtin(v) for v in value]
+
+    # Handle numpy-style scalars/arrays or similar objects without hard dependency.
+    if hasattr(value, "item") and callable(value.item):
+        try:
+            return _to_builtin(value.item())
+        except Exception:
+            pass
+    if hasattr(value, "tolist") and callable(value.tolist):
+        try:
+            return _to_builtin(value.tolist())
+        except Exception:
+            pass
+    if hasattr(value, "to_dict") and callable(value.to_dict):
+        try:
+            return _to_builtin(value.to_dict())
+        except Exception:
+            pass
+
+    return str(value)
+
+
+def _build_output_payload(
+    run_id,
+    run_started_at,
+    documents_by_name,
+    documents_processed,
+    documents_saved,
+    figures_saved,
+):
+    """Build one canonical output object for the cross-section database."""
+    return {
+        "schema_version": OUTPUT_SCHEMA_VERSION,
+        "run_id": run_id,
+        "created_at": run_started_at,
+        "updated_at": datetime.now().isoformat(),
+        "documents": documents_by_name,
+        "summary": {
+            "documents_processed": documents_processed,
+            "documents_saved": documents_saved,
+            "figures_saved": figures_saved,
+        },
+    }
+
+
+def _save_output_checkpoint(output_pickle, payload):
+    """Atomically rewrite the output so the file always contains one object."""
+    tmp_pickle = output_pickle.with_suffix(f"{output_pickle.suffix}.tmp")
+    with open(tmp_pickle, "wb") as f:
+        pickle.dump(_to_builtin(payload), f)
+    tmp_pickle.replace(output_pickle)
 
 def set_up_llm():
     """Set up the LLM based on LLM_PROVIDER and cluster/local environment.
@@ -164,6 +231,7 @@ def set_up_dino():
     return dino_bundle
 
 if __name__ == "__main__":
+    run_started_at = datetime.now().isoformat()
     print(f"Environment: {'CLUSTER (Linux)' if ON_CLUSTER else 'LOCAL (Windows)'}")
     print(f"LLM endpoint: {LLM_BASE_URL}")
     print(f"LLM provider: {LLM_PROVIDER}")
@@ -180,6 +248,10 @@ if __name__ == "__main__":
     print(f"Found {len(pkl_files)} PKL files in {PKL_DIR}")
     # Restrict to a single file in test / local mode
     if TEST_DOC_INDEX is not None:
+        if TEST_DOC_INDEX >= len(pkl_files):
+            raise IndexError(
+                f"TEST_DOC_INDEX={TEST_DOC_INDEX} is out of range: only {len(pkl_files)} PKL files found in {PKL_DIR}"
+            )
         pkl_files_to_process = [pkl_files[TEST_DOC_INDEX]]
         print(
             f"Test mode: processing only pkl_files[{TEST_DOC_INDEX}] = {pkl_files_to_process[0].name}"
@@ -194,8 +266,9 @@ if __name__ == "__main__":
     print("Loading embedding model and RAG stores ...")
     rag_stores = load_rag_stores(_RAG_STORE_CONFIGS, EMBEDDING_MODEL_PATH)
     print("All models loaded. Starting pipeline.")
-    cross_section_figures = {}
+    documents_by_name = {}
     total_docs_saved = 0
+    total_figures_saved = 0
     len_pkl_files = len(pkl_files_to_process)
     counter = 0
     for pkl_file in pkl_files_to_process:
@@ -208,7 +281,7 @@ if __name__ == "__main__":
                 f"Processing {counter}/{len_pkl_files}: {data.name} processing {len(data.pictures)} pictures"
             )
         doc_figures = extract_figures_from_document(
-            data, doc_figures, pkl_file, plot=PLOTTING
+            data, doc_figures, pkl_file, plot=PLOTTING, p_drice_pdfs=P_DRIVE_PDFs
         )
         # Loop over all figures
         for doc_name, figures in doc_figures.items():
@@ -238,7 +311,6 @@ if __name__ == "__main__":
                     if _is_stability_figure(fig_info):
                         print(f"  → REJECTED: stability model figure (Plaxis/DStability/FEM), skipping {fig_id}")
                         continue
-                    cross_section_figures[(doc_name, fig_id)] = fig_path
                     print(
                         f"  → ACCEPTED cross-section: {fig_id}. Extracting context ..."
                     )
@@ -253,12 +325,12 @@ if __name__ == "__main__":
                         f"  → Done: {fig_id} | location={last_record.get('location') if last_record else 'N/A'}"
                     )
                     doc_cross_section_figures.append(
-                        {
+                        _to_builtin({
                             "fig_id": fig_id,
                             "fig_path": str(fig_path),
                             **({} if last_record is None else last_record),
                             "extracted_data": _to_builtin(data_geo),
-                        }
+                        })
                     )
             if doc_cross_section_figures:
                 print(
@@ -267,15 +339,35 @@ if __name__ == "__main__":
                 data_project = extract_data_project_file(
                     last_record, output_dir=OUTPUT_DIR, copy=False
                 )
-                doc_entry = {
+                doc_entry = _to_builtin({
                     "doc_name": doc_name,
                     "data_project": data_project,
                     "figures": doc_cross_section_figures,
-                }
-                with open(OUTPUT_PICKLE, "ab") as f:
-                    pickle.dump(doc_entry, f)
-                print(f"  → Saved record for {doc_name} to {OUTPUT_PICKLE}")
+                })
+                documents_by_name[doc_name] = doc_entry
                 total_docs_saved += 1
+                total_figures_saved += len(doc_cross_section_figures)
+
+                checkpoint_payload = _build_output_payload(
+                    run_id=_run_id,
+                    run_started_at=run_started_at,
+                    documents_by_name=documents_by_name,
+                    documents_processed=counter,
+                    documents_saved=total_docs_saved,
+                    figures_saved=total_figures_saved,
+                )
+                _save_output_checkpoint(OUTPUT_PICKLE, checkpoint_payload)
+                print(f"  → Saved checkpoint for {doc_name} to {OUTPUT_PICKLE}")
+
+    final_payload = _build_output_payload(
+        run_id=_run_id,
+        run_started_at=run_started_at,
+        documents_by_name=documents_by_name,
+        documents_processed=counter,
+        documents_saved=total_docs_saved,
+        figures_saved=total_figures_saved,
+    )
+    _save_output_checkpoint(OUTPUT_PICKLE, final_payload)
     print(
-        f"\nDone. {total_docs_saved} document records ({len(cross_section_figures)} figures total) → {OUTPUT_PICKLE}"
+        f"\nDone. {total_docs_saved} document records ({total_figures_saved} figures total) → {OUTPUT_PICKLE}"
     )

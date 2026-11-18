@@ -848,25 +848,14 @@ def ask_llm_for_geological_data(
 # ---------------------------------------------------------------------------
 # Mirrors the is_stability_model field logic in reannotate_vlm_prompt_v3.md.
 # Applied via caption + annotation text so no reannotation is required.
-_STABILITY_SOFTWARE = _load_keywords("stability_software.txt")
-_STABILITY_KEYWORDS = _load_keywords("stability_keywords.txt")
-
 def _is_stability_figure(fig_info: dict) -> bool:
     """Return True if caption/annotation text indicates a stability-model figure
     (e.g. Plaxis, D-Stability output) that should be skipped."""
-    parts = [
-        fig_info.get("caption") or "",
-        fig_info.get("annotation") or "",
-        json.dumps(fig_info.get("annotation_json") or {}),
-    ]
-    text = " ".join(parts).lower()
-    for sw in _STABILITY_SOFTWARE:
-        if sw in text:
-            return True
-    for kw in _STABILITY_KEYWORDS:
-        if kw in text:
-            return True
-    return False
+    if __package__:
+        from .figure_filters import is_stability_figure
+    else:
+        from figure_filters import is_stability_figure
+    return is_stability_figure(fig_info)
 
 def extract_figure_context(doc_name, fig_id, fig_info, doc, llm, rag_stores=None):
     annotation_overrides = _load_annotation_sidecar(doc_name)
@@ -887,14 +876,22 @@ def extract_figure_context(doc_name, fig_id, fig_info, doc, llm, rag_stores=None
     )
     rag_loc = query_rag_stores(rag_stores or [], _rag_query, "geolocation")
     rag_data = query_rag_stores(rag_stores or [], _rag_query, "geo_data")
-    print("  → LLM call 1/2: geolocation ...")
+    print("  → LLM call 1/3: geolocation ...")
     location, raw_location, loc_error = ask_llm_for_location(
         llm, evidence, rag_context=rag_loc
     )
-    print("  → LLM call 2/2: geological data ...")
+    print("  → LLM call 2/3: geological data ...")
     geo_data, raw_geo, geo_error = ask_llm_for_geological_data(
         llm, evidence, rag_context=rag_data
     )
+    print("  → LLM call 3/3: section description (ML text) ...")
+    if __package__:
+        from .describe_section import describe_cross_section
+    else:
+        from describe_section import describe_cross_section
+    description, desc_error = describe_cross_section(_call_llm, llm, evidence)
+    if desc_error:
+        print(f"  Description note: {desc_error}")
     return {
         "doc": doc_name,
         "fig_id": fig_id,
@@ -902,9 +899,12 @@ def extract_figure_context(doc_name, fig_id, fig_info, doc, llm, rag_stores=None
         "location_parse_error": loc_error,
         "geological_data": geo_data,
         "geological_data_parse_error": geo_error,
+        "description": description,
+        "description_error": desc_error,
         "evidence": {
             "layer_1_caption": evidence["layer_1_caption"],
             "layer_1_annotation": evidence["layer_1_annotation"],
+            "layer_1_children_texts": evidence["layer_1_children_texts"],
             "layer_2_citing_texts": evidence["layer_2_citing_texts"],
             "layer_3_proximity_texts": evidence["layer_3_proximity_texts"],
             "layer_3_proximity_tables": evidence["layer_3_proximity_tables"],

@@ -18,14 +18,14 @@ except ImportError:
     )
 from pydantic import BaseModel
 
-class Metadata(BaseModel):
+class ModelMetadata(BaseModel):
     context_window: int = 4096
 
 class DeltaresOllamaLLM(BaseChatModel):
     """A LangChain wrapper around your own HTTP‐serving chat model."""
     base_url: str  # e.g. "https://api.mycompany.ai"
     model_name: str  # e.g. "my‐finetuned‐gpt"
-    metadata: Metadata = Metadata()
+    model_metadata: ModelMetadata = ModelMetadata()
     headers: Optional[dict] = None  # e.g. {"Authorization": "Bearer ..."}
 
     def _generate(

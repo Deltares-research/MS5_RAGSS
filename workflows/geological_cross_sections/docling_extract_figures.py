@@ -28,7 +28,12 @@ import json
 import pathlib
 import fitz  # PyMuPDF
 
-P_DRIVE_PDFs = "/p/11211476-ragss/database/literature_reports/Literature Hijma"
+# check linux vs windows for path handling
+import platform as _platform
+if _platform.system() == "Windows":
+    P_DRIVE_PDFs = r"P:\11211476-ragss\database\literature_reports\Literature Hijma"
+else:
+    P_DRIVE_PDFs = "/p/11211476-ragss/database/literature_reports/Literature Hijma"
 
 def find_pdf_path(directory, pdf_name):
     """
@@ -61,7 +66,7 @@ def _find_pdf_with_fallback(
         return str(path)
     return ""
 
-def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
+def extract_figures_from_document(data, global_figures, pkl_file, plot=False, p_drice_pdfs=None):
     """
     Extract figure metadata and optionally images from a Docling document object.
     Args:
@@ -73,8 +78,10 @@ def extract_figures_from_document(data, global_figures, pkl_file, plot=False):
         Updated global_figures dict with entries for the current document.
     """
     global_figures[data.name] = {}
+    if p_drice_pdfs is None:
+        p_drice_pdfs = P_DRIVE_PDFs
     document_location = _find_pdf_with_fallback(
-        P_DRIVE_PDFs, data.name, pathlib.Path(pkl_file)
+        p_drice_pdfs, data.name, pathlib.Path(pkl_file)
     )
     for picture_item in data.pictures:
         if not picture_item.prov:

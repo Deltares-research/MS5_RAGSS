@@ -16,18 +16,24 @@ from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
 
 try:
 
-    from dino_geo_inference import (
-        is_geological_cross_section_dino,
-        load_dino_geo_classifier,
-        resolve_document_location,
-    )
+    if __package__:
+        from .dino_geo_inference import (
+            is_geological_cross_section_dino, load_dino_geo_classifier, resolve_document_location,
+        )
+    else:
+        from dino_geo_inference import (
+            is_geological_cross_section_dino, load_dino_geo_classifier, resolve_document_location,
+        )
     _DINO_AVAILABLE = True
 
 except ImportError:
 
     _DINO_AVAILABLE = False
 
-from prompts.cross_section_prompts import CROSS_SECTION_PROMPT
+if __package__:
+    from .prompts.cross_section_prompts import CROSS_SECTION_PROMPT
+else:
+    from prompts.cross_section_prompts import CROSS_SECTION_PROMPT
 
 try:
 
@@ -119,6 +125,7 @@ def is_figure_a_cross_section(
     dino_threshold=0.55,
     dino_high_threshold=0.85,
     logging=True,
+    classification_evidence=None,
 ):
     """
     Determine if a figure is a geological cross section using a combination of LLM and DINO model.
@@ -138,6 +145,9 @@ def is_figure_a_cross_section(
     )
     if bbox_area < 5000:
 
+        if classification_evidence is not None:
+            classification_evidence.update({"accepted": False, "reason": "bbox_too_small"})
+
         if logging:
 
             print(
@@ -156,10 +166,16 @@ def is_figure_a_cross_section(
         )
         answer_dino = bool(dino_result.get("is_geo", False))
         dino_prob = dino_result.get("geological_prob", 0.0) or 0.0
+    if classification_evidence is not None:
+        classification_evidence.update({"dino": dino_result, "dino_threshold": dino_threshold,
+                                        "dino_high_threshold": dino_high_threshold, "llm_used": False})
     # Fast-reject: if DINO is below threshold, the OR gate will always be False
     # regardless of LLM result — skip the expensive LLM call entirely.
 
     if dino_bundle is not None and dino_prob < dino_threshold:
+
+        if classification_evidence is not None:
+            classification_evidence.update({"accepted": False, "reason": "dino_below_threshold"})
 
         print(
             f"  REJECTED figure: llm=skip, dino=False, dino_prob={dino_prob:.2f} | reason: dino below threshold"
@@ -173,6 +189,8 @@ def is_figure_a_cross_section(
     if not has_text:
 
         accepted = dino_prob >= dino_high_threshold
+        if classification_evidence is not None:
+            classification_evidence.update({"accepted": accepted, "reason": "dino_only_without_text"})
         verdict = "ACCEPTED" if accepted else "REJECTED"
         if logging:
 
@@ -202,6 +220,8 @@ def is_figure_a_cross_section(
         annotation=annotation,
         structured_block=structured_block,
     )
+    if classification_evidence is not None:
+        classification_evidence["llm_used"] = True
     response = ask_the_llm(llm, prompt)
     try:
 
@@ -215,6 +235,9 @@ def is_figure_a_cross_section(
         llm_reason = "parse error"
     # Accept if BOTH agree, OR if DINO is extremely confident alone.
     accepted = (answer_llm and answer_dino) or (dino_prob >= dino_high_threshold)
+    if classification_evidence is not None:
+        classification_evidence.update({"accepted": accepted, "llm_accepted": answer_llm,
+                                        "llm_reason": llm_reason, "llm_raw": response})
     if not accepted:
 
         print(

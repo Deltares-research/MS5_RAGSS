@@ -77,16 +77,20 @@ def save_docling_document(doc, out_dir=Path("converted_docs")):
     out_dir.mkdir(parents=True, exist_ok=True)
     with open(out_dir / f"{doc.name}.pkl", "wb") as f:
         pickle.dump(doc, f)
+    with open(out_dir / f"{doc.name}.md", "w", encoding="utf-8") as f:
+        f.write(doc.export_to_markdown())
 
 def convert_all_pdfs_in_directory(directory, output_dir):
     error_log = []
     pdf_files = list(Path(directory).rglob("*.pdf"))
+    print(f"Found {len(pdf_files)} PDF files in {directory}.")
     counter = 0
     for pdf in pdf_files:
         counter += 1
         # check if the pdf has already been converted by looking for a corresponding PKL file
         expected_pkl = output_dir / f"{pdf.stem}.pkl"
-        if expected_pkl.exists():
+        expected_md = output_dir / f"{pdf.stem}.md"
+        if expected_pkl.exists() and expected_md.exists():
             print(f"Already converted {pdf}, skipping.")
             continue
         print(f"Found PDF: {pdf} : {counter} out of {len(pdf_files)}")
@@ -108,9 +112,9 @@ def download_and_save_pdfs(title_list, url, path_to_save):
             f.write(response.content)
 
 if __name__ == "__main__":
-    p_drive = r"P:\11211476-ragss"
-    path_generic = p_drive + r"\docs_from_kennisbank"
-    out_dir = Path(r"P:\11212711-ragsms5\docs_from_kennisbank\fab_test_subset")
+    p_drive = r"/p/11212711-ragsms5"
+    path_generic = p_drive + r"/finegrained_cross_sections/docs"
+    out_dir = Path(p_drive) / "finegrained_cross_sections" / "docling"
     error_log = convert_all_pdfs_in_directory(path_generic, output_dir=out_dir)
     if error_log:
         print("The following PDFs failed to convert:")

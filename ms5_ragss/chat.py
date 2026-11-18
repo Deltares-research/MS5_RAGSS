@@ -5,7 +5,7 @@ from langchain_community.vectorstores import FAISS
 from langchain_huggingface import HuggingFaceEmbeddings
 
 from ms5_ragss.chat_personalities import ChatPersonality
-from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM, Metadata
+from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM, ModelMetadata
 
 class ChatBot:
     """
@@ -35,7 +35,7 @@ class ChatBot:
         self.llm = DeltaresOllamaLLM(
             base_url=base_url,
             model_name=llm_model_name,
-            metadata=Metadata(),
+            model_metadata=ModelMetadata(),
         )
 
     def create_retriever(self):
@@ -99,7 +99,7 @@ class ChatBot:
         # Generate the answer using the LLM
         chat_result = self.llm._generate(
             messages,
-            metadata=Metadata(
+            model_metadata=ModelMetadata(
                 source="DeltaresOllamaLLM",
             ),
             temperature=0.2,

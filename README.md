@@ -60,13 +60,13 @@ reruns are cheap.
 
 ## Installation (developer)
 
-We use [Pixi](https://github.com/prefix-dev/pixi) for package management and workflows. With Pixi installed,
-run the following in the cloned repository:
+Create a Python environment (conda or venv) and install the requirements:
 
-    pixi install
+    pip install -r requirements_dev.txt
+    pip install -r workflows/geological_cross_sections/requirements_extract_figure_context.txt   # cross-section pipeline
 
-See the [Pixi documentation](https://pixi.sh/latest/) for more information. The cluster scripts activate a
-conda environment instead (`CONDA_ENV`, default `ms5_2`).
+The cluster scripts activate a conda environment (`CONDA_ENV`, default `ms5_2`). Docling, PyTorch and
+PyMuPDF are also needed for the pipeline stages that use them.
 
 ## Configuration
 

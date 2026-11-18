@@ -135,6 +135,23 @@ samples; labels are CPT-derived rather than interpreted section lithology.
   `python workflows/gef/extract_gef_triax.py downloads -o gef_extract.json`.
 - `explore_gef_parameters.ipynb`: explore the extracted parameters.
 
+## Test documents
+
+The pipeline has been developed and tested on five Deltares site-evaluation reports (geological and geotechnical
+characteristics and hazards) written for the Dutch new nuclear power plant siting study. Four are published on
+[energietransitie.nl](https://energietransitie.nl/energieprojecten/nieuwbouw-kerncentrales):
+
+| Report (local file prefix) | Download |
+|---|---|
+| Borssele II (`11209639-004-GEO-0001`) | [PDF](https://energietransitie.nl/sites/default/files/2026-07/Deltares-Borssele-II-site-evaluation-Geological-and-geotechnical-characteristics-and-hazards-Nieuwbouw-Kerncentrales.pdf) |
+| Maasvlakte 2 (`11209639-004-GEO-0003`) | [PDF](https://energietransitie.nl/sites/default/files/2026-07/Deltares-Maasvlakte-2-site-evaluation-Geological-and-geotechnical-characteristics-and-hazards-Nieuwbouw-Kerncentrales.pdf) |
+| Eemshaven (`11209639-004-GEO-0004`) | [PDF](https://energietransitie.nl/sites/default/files/2026-07/Deltares-Eemshaven-site-evaluation-Geological-and-geotechnical-characteristics-and-hazards-Nieuwbouw-Kerncentrales.pdf) |
+| Terneuzen (`11209639-013-GEO-0001`) | [PDF](https://energietransitie.nl/sites/default/files/2026-07/Deltares-Terneuzen-site-evaluation-Geological-and-geotechnical-characteristics-and-hazards-Nieuwbouw-Kerncentrales.pdf) |
+| Sloehaven (`11209639-013-GEO-0002`) | no public link found |
+
+The published versions can differ from the local ones (for example, Maasvlakte 2 is published as v1.0). Put the PDFs in the
+folder that `convert_pdfs_to_docling.py` reads (`finegrained_cross_sections/docs`) to run the pipeline on them.
+
 ## Tests
 
     python -m pytest tests

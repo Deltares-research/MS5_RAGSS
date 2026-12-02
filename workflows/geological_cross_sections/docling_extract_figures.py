@@ -27,6 +27,8 @@ Optional extracted PNG images when plot=True or extract_figure_from_bbox is call
 import json
 import pathlib
 import pickle
+from pathlib import Path
+from typing import Iterable
 
 import fitz  # PyMuPDF
 import matplotlib.pyplot as plt
@@ -170,10 +172,14 @@ def extract_figure_from_bbox(pdf_path, page_num, bbox_dict, out_path, dpi=300):
 
     return out_path
 
+def write_ndjson(objects, path) -> None:
+    path = pathlib.Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf8") as fh:
+        for key in objects.keys():
+            fh.write(json.dumps({key: objects[key]}, ensure_ascii=False) + "\n")
 
 if __name__ == "__main__":
-    directory = r"picture_exports"
+    directory = r"P:\11212711-ragsms5\benchmark_cross_sections_docs\converted_docs_new_vllm_prompt"
     figures = collect_figures_from_docling_pickles(directory)
-    # save the json
-    with open("all_figures.json", "w") as f:
-        json.dump(figures, f, indent=4)
+    write_ndjson(figures, pathlib.Path("benchmark_new_vvlm_prompt_figures.ndjson"))

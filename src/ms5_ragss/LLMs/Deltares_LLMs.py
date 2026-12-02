@@ -1,15 +1,22 @@
+import base64
+import importlib
 import json
 from typing import Any, List, Optional
 
 import requests
 from langchain.chat_models.base import BaseChatModel
-from langchain.schema import (
-    AIMessage,
-    ChatGeneration,
-    ChatResult,
-    HumanMessage,
-    SystemMessage,
-)
+
+try:
+    from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+    from langchain_core.outputs import ChatGeneration, ChatResult
+
+except ImportError:
+    schema_messages = importlib.import_module("langchain.schema")
+    AIMessage = schema_messages.AIMessage
+    HumanMessage = schema_messages.HumanMessage
+    SystemMessage = schema_messages.SystemMessage
+    ChatGeneration = schema_messages.ChatGeneration
+    ChatResult = schema_messages.ChatResult
 from pydantic import BaseModel
 
 
@@ -27,15 +34,17 @@ class DeltaresOllamaLLM(BaseChatModel):
 
     def _generate(
         self,
-        messages: List[List[SystemMessage | HumanMessage | AIMessage]],
+        messages: List[SystemMessage | HumanMessage | AIMessage],
         stop: Optional[List[str]] = None,
         **kwargs: Any,
     ) -> ChatResult:
-        # 1. Build the payload in your server’s expected format
-        # messages
+        # Build a simple prompt by concatenating roles+contents (LangChain integration)
+        prompt_parts: List[str] = []
+        for m in messages:
+            prompt_parts.append(f"{m.type.upper()}: {m.content}\n")
         payload = {
             "model": self.model_name,
-            "prompt": "".join([message.content for message in messages]),
+            "prompt": "".join(prompt_parts),
             "stream": False,
             "options": {
                 "temperature": kwargs.get("temperature", 0.2),
@@ -43,26 +52,52 @@ class DeltaresOllamaLLM(BaseChatModel):
             },
         }
 
-        # 2. Call your server
-        resp = requests.post(
-            f"{self.base_url}/api/generate",
-            json=payload,
-            verify=False,
-        )
+        resp = requests.post(f"{self.base_url}/api/generate", json=payload, headers=self.headers, verify=False)
         resp.raise_for_status()
-        data = resp.text
-        if data.startswith("{") or data.startswith("["):
-            data = json.loads(data)
-        else:
-            raise ValueError(f"Unexpected response format: {data}")
+        try:
+            data = resp.json()
+        except ValueError:
+            data = {"response": resp.text}
 
-        # 3. Build a ChatResult
         generations: List[ChatGeneration] = []
-        content = data.get("response", "")
-        msg = AIMessage(content=content)
-        generations.append(ChatGeneration(message=msg))
-
+        content = data.get("response") or data.get("text") or ""
+        generations.append(ChatGeneration(message=AIMessage(content=content)))
         return ChatResult(generations=generations)
+
+    def chat_completion(self, messages: List[dict], temperature: float = 0.2, max_tokens: int = 512) -> dict:
+        """Convenience method for direct chat-style calls.
+
+        messages: list of dicts, each dict may contain keys: 'role', 'content', and optional 'images' (list of base64 strings).
+        Returns a dict with at least the `content` key containing the model response text.
+        """
+        payload = {
+            "model": self.model_name,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "stream": False,
+        }
+
+        resp = requests.post(f"{self.base_url}/api/generate", json=payload, headers=self.headers, verify=False)
+        resp.raise_for_status()
+        try:
+            data = resp.json()
+        except ValueError:
+            # fallback to raw text
+            return {"content": resp.text}
+
+        # Common response fields: 'response', 'text', or 'choices'
+        if isinstance(data, dict):
+            if "response" in data:
+                return {"content": data["response"]}
+            if "text" in data:
+                return {"content": data["text"]}
+            if "choices" in data and data["choices"]:
+                # handle OpenAI-like shape
+                first = data["choices"][0]
+                return {"content": first.get("text") or first.get("message", {}).get("content")}
+
+        return {"content": str(data)}
 
     @property
     def _identifying_params(self) -> dict:

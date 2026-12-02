@@ -41,3 +41,6 @@ coverage.xml
 # pixi environments
 .pixi
 *.egg-info
+
+# archive files
+.archive/

@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from workflows.geological_cross_sections import extract_map_alignments as maps
-from workflows.geological_cross_sections import map_alignment_vlm as vision
-from workflows.geological_cross_sections import figure_caption_association as captions
+import extract_map_alignments as maps
+import map_alignment_vlm as vision
+import figure_caption_association as captions
 
 
 def borssele_metadata():
@@ -341,7 +341,7 @@ def test_azure_loads_dotenv_without_overriding_environment(tmp_path, monkeypatch
 def test_azure_default_dotenv_path_is_repository_root(tmp_path, monkeypatch):
     from dotenv import load_dotenv
 
-    fake_module = tmp_path / "workflows" / "geological_cross_sections" / "map_alignment_vlm.py"
+    fake_module = tmp_path / "workflows" / "geological_cross_sections" / "maps" / "map_alignment_vlm.py"
     monkeypatch.setattr(vision, "__file__", str(fake_module))
     env_file = tmp_path / ".env"
     env_file.write_text("", encoding="utf-8")

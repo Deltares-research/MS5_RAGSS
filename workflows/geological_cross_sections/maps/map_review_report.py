@@ -8,6 +8,11 @@ the BRO identifier and location check. Coordinates use the map's grid fit and
 the *unverified* EPSG:28992 assumption from the pipeline.
 """
 
+import pathlib as _pl
+import sys as _sys
+
+_XS = _pl.Path(__file__).resolve().parents[1]
+_sys.path.extend(str(p) for p in (_XS, *_XS.iterdir()) if p.is_dir() and p.name != "__pycache__" and str(p) not in _sys.path)
 import base64
 import hashlib
 import html

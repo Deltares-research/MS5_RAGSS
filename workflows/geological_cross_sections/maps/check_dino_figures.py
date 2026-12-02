@@ -4,6 +4,11 @@ Edit CONFIG below, then run this file directly. The existing DINO loader may
 fetch its backbone code through torch.hub if it is not already cached.
 """
 
+import pathlib as _pl
+import sys as _sys
+
+_XS = _pl.Path(__file__).resolve().parents[1]
+_sys.path.extend(str(p) for p in (_XS, *_XS.iterdir()) if p.is_dir() and p.name != "__pycache__" and str(p) not in _sys.path)
 import json
 import pathlib
 import platform
@@ -11,7 +16,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 
-PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 
 @dataclass

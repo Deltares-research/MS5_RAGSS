@@ -21,13 +21,14 @@ import sys
 import pathlib
 
 HERE = pathlib.Path(__file__).parent
+XS = HERE.parent
 PYTHON = sys.executable  # same interpreter that launched this script
 
 STEPS = [
-    ("Step 1/3 — Extract figures from PKLs", HERE / "docling_extract_figures.py"),
+    ("Step 1/3 — Extract figures from PKLs", XS / "pdf_conversion" / "docling_extract_figures.py"),
     (
         "Step 2/3 — Classify cross-section figures (Azure + DINO)",
-        HERE / "collect_cross_section_figures.py",
+        XS / "database" / "collect_cross_section_figures.py",
     ),
     (
         "Step 3/3 — Compare geolocation models (qwen3 vs Azure)",

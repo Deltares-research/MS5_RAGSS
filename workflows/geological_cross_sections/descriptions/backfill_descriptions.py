@@ -11,6 +11,11 @@ the ML samples. Existing entries are kept unless ``--redo``.
     python backfill_descriptions.py ... --dry-run      # caption only, no LLM
 """
 
+import pathlib as _pl
+import sys as _sys
+
+_XS = _pl.Path(__file__).resolve().parents[1]
+_sys.path.extend(str(p) for p in (_XS, *_XS.iterdir()) if p.is_dir() and p.name != "__pycache__" and str(p) not in _sys.path)
 import argparse
 import json
 import pathlib

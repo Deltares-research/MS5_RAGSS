@@ -2,28 +2,34 @@
 
 This document explains the steps to create the geological cross-section database used in this repository. It describes the order of scripts, important configuration values, and where outputs are written.
 
+## Folder layout
+
+| Folder | Contents |
+|---|---|
+| `pdf_conversion/` | Docling conversion and figure extraction (`convert_pdfs_to_docling.py`, `docling_extract_figures.py`) |
+| `database/` | Cross-section database build (`master_script_create_database.py`, figure collection, DINO inference, filters, context extraction, RAG store) |
+| `maps/` | Map-first alignment: `extract_map_alignments.py`, VLM, section-map linking, CPT pipeline, review report |
+| `descriptions/` | Section descriptions (`describe_section.py`, `backfill_descriptions.py`) |
+| `tools/` | Inspection and helper scripts |
+| `legacy/` | Superseded geolocation and benchmark scripts, kept for reference |
+| `prompts/` | LLM/VLM prompts |
+
+Scripts import each other as flat modules: each adds the sub-folders to `sys.path` itself (and `tests/conftest.py` does
+the same), so run them directly by path.
+
 Recommended step order
 1. Convert PDFs to Docling objects (Docling PKL exports)
-   - Script: `workflows/geological_cross_sections/convert_pdfs_to_docling.py`)
-   - Purpose: run Docling pipeline per PDF, request image descriptions, and save returned Docling document objects to PKL files in `picture_exports/`.
+   - Script: `workflows/geological_cross_sections/pdf_conversion/convert_pdfs_to_docling.py`
+   - Purpose: run Docling pipeline per PDF, request image descriptions, and save returned Docling document objects to PKL files.
    - Notes: this step depends on Docling and the picture-description model being available and configured in the script.
 
-2. Extract figures metadata from Docling PKLs
-   - Script: `workflows/geological_cross_sections/extract_cross_section_figures.py`
-   - Purpose: read PKL docling files, extract captions/annotations/bboxes/page numbers and produce `all_figures.json`.
-
-3. Populate cross-section figures with coordinates (ChromaDB + LLM)
-   - Script: `workflows/geological_cross_sections/populate_cross_sections_with_coordinates.py`
-   - Purpose: chunk Docling documents (per figure), index chunks into ChromaDB, query for context, ask the LLM to infer bounding box and EPSG, and write `cross_section_figures_with_coordinates.json`.
-   - Important configuration:
-     - `P_DRIVE_PDFs` must correctly point to the root where PKL paths resolve to the actual PKL files.
-     - embedding model (default in script: `sentence-transformers/all-MiniLM-L6-v2`) must be available for tokenization and embeddings.
-     - LLM access: ensure `ms5_ragss.chat.ChatBot()` can reach an LLM service and appropriate model name is configured.
-     - ChromaDB persistence path: `./chroma_db` (ensure disk writable).
+2. Build the database
+   - Script: `workflows/geological_cross_sections/database/master_script_create_database.py` (`run_master_script_test.sh`)
+   - Purpose: collect cross-section figures from the Docling output, classify them with DINO, infer location with an LLM and write the database.
 
 Running everything end to end: `run_full_pipeline.sh` in the repository root chains Docling conversion, map
 discovery, map alignment + linked-section CPT review, section descriptions and ML training (see the root README).
-The database build itself is `master_script_create_database.py` (`run_master_script_test.sh`).
+The earlier `populate_cross_sections_with_coordinates.py` step is now in `legacy/`.
 
 Important notes
 - Heavy resource needs: Docling conversions and embedding generation may be slow; run on a machine with sufficient CPU/RAM and consider batching.
@@ -39,7 +45,7 @@ description (one token per sentence); if there is none it falls back to the capt
 For sections that are not in a database pickle yet (those in `map_alignments.json`):
 
 ```
-python backfill_descriptions.py --alignments ../../map_alignments.json \
+python descriptions/backfill_descriptions.py --alignments ../../map_alignments.json \
     --docling-dir P:/11212711-ragsms5/finegrained_cross_sections/docling \
     --out ../../section_descriptions.json          # Azure OpenAI from .env; --provider ollama for local
 ```
@@ -56,7 +62,7 @@ a separate, explicit action on a reviewed manifest.
 From the repository root, using existing figure metadata:
 
 ```powershell
-python workflows/geological_cross_sections/extract_map_alignments.py
+python workflows/geological_cross_sections/maps/extract_map_alignments.py
 ```
 
 There are no command-line options. Edit `RunConfig` near the top of the script.

@@ -51,7 +51,7 @@ LLM_MODEL = "llama3.3:latest"
 # Keywords used to identify Layer 3 (location/introduction) section headings.
 # Loaded from an external file so they can be tuned without touching Python code.
 _LAYER3_KEYWORDS_FILE = (
-    pathlib.Path(__file__).parent / "prompts" / "layer3_section_heading_keywords.txt"
+    pathlib.Path(__file__).resolve().parents[1] / "prompts" / "layer3_section_heading_keywords.txt"
 )
 
 def _load_layer3_section_heading_keywords() -> list[str]:
@@ -205,7 +205,7 @@ def collect_evidence(doc, fig_id: str) -> dict:
 # LLM prompting
 # ---------------------------------------------------------------------------
 
-_PROMPT_DIR = pathlib.Path(__file__).parent / "prompts"
+_PROMPT_DIR = pathlib.Path(__file__).resolve().parents[1] / "prompts"
 
 _SYSTEM_PROMPT_FALLBACK = """/no_think
 You are a geospatial analyst. Your task is to determine the geographic location of a geological cross-section figure extracted from a technical report.

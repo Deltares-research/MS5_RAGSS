@@ -6,7 +6,7 @@ from pathlib import Path
 SRC_DIR = Path(
     "P:/11212711-ragsms5/benchmark_cross_sections_docs/converted_docs_new_vllm_prompt"
 )
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 DOC_LIMIT = 3
 
 def main() -> None:

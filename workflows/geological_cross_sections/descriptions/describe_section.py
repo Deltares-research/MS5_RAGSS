@@ -9,7 +9,7 @@ import pathlib
 import re
 
 MAX_WORDS = 200
-_PROMPT_DIR = pathlib.Path(__file__).parent / "prompts"
+_PROMPT_DIR = pathlib.Path(__file__).resolve().parents[1] / "prompts"
 _FALLBACK_PROMPT = (
     "/no_think\nDescribe the geological cross-section in at most 200 words, "
     "using only the evidence. Return plain text only."

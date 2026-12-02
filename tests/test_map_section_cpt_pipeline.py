@@ -3,13 +3,13 @@ import json
 import fitz
 from PIL import Image
 
-from workflows.geological_cross_sections import map_alignment_vlm as vision
-from workflows.geological_cross_sections import map_section_cpt_pipeline as pipeline
+import map_alignment_vlm as vision
+import map_section_cpt_pipeline as pipeline
 
 
 def test_save_json_retries_while_destination_is_briefly_locked(tmp_path, monkeypatch):
     import pathlib
-    from workflows.geological_cross_sections import extract_map_alignments as alignments
+    import extract_map_alignments as alignments
 
     original = pathlib.Path.replace
     calls = []

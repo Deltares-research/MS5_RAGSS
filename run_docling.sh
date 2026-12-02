@@ -22,7 +22,7 @@ if [ -f ~/MS5/MS5_RAGSS/.env ]; then set -a; source ~/MS5/MS5_RAGSS/.env; set +a
 export EXTRACT_TEST_MODE=1
 export EXTRACT_DOC_INDEX=26
 
-python3 -u ~/MS5/MS5_RAGSS/workflows/geological_cross_sections/convert_pdfs_to_docling.py
+python3 -u ~/MS5/MS5_RAGSS/workflows/geological_cross_sections/pdf_conversion/convert_pdfs_to_docling.py
 
 
 echo "=== Test job finished at $(date) ==="

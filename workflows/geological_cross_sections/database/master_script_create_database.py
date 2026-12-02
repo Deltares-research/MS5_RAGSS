@@ -11,6 +11,11 @@ This script creates the database for the geological cross sections workflow. It 
 5. Store the information in the database
 """
 
+import pathlib as _pl
+import sys as _sys
+
+_XS = _pl.Path(__file__).resolve().parents[1]
+_sys.path.extend(str(p) for p in (_XS, *_XS.iterdir()) if p.is_dir() and p.name != "__pycache__" and str(p) not in _sys.path)
 import os as _os
 import pathlib
 import pickle

@@ -57,20 +57,20 @@ for stage in $STAGES; do
     case "$stage" in
         docling)
             # Skips PDFs that already have .pkl and .md files.
-            run_stage docling python3 -u "$XS/convert_pdfs_to_docling.py"
+            run_stage docling python3 -u "$XS/pdf_conversion/convert_pdfs_to_docling.py"
             ;;
         discover)
             # RunConfig defaults to discover mode; writes map_candidates_repaired.json.
             # Edit it to set `selected` per map before the next stage if you want a manual review.
-            run_stage discover python3 -u "$XS/extract_map_alignments.py"
+            run_stage discover python3 -u "$XS/maps/extract_map_alignments.py"
             ;;
         alignments)
             # Map-alignment extraction followed by linked-section CPT review; both reuse their caches.
-            run_stage alignments python3 -u "$XS/map_section_cpt_pipeline.py"
+            run_stage alignments python3 -u "$XS/maps/map_section_cpt_pipeline.py"
             ;;
         descriptions)
             # shellcheck disable=SC2086
-            run_stage descriptions python3 -u "$XS/backfill_descriptions.py" \
+            run_stage descriptions python3 -u "$XS/descriptions/backfill_descriptions.py" \
                 --alignments "$ALIGNMENTS" --docling-dir "$DOCLING_DIR" \
                 --out "$DESCRIPTIONS" $DESCRIPTION_ARGS
             ;;

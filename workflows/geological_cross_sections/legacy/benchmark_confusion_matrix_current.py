@@ -12,7 +12,7 @@ except Exception:
 # -----------------------------
 # Easy settings (edit these)
 # -----------------------------
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 BENCHMARK_RESULTS_ROOT = REPO_ROOT / "benchmark_results"
 RUNS_DIR = BENCHMARK_RESULTS_ROOT / "runs"
 BENCHMARK_CSV = (

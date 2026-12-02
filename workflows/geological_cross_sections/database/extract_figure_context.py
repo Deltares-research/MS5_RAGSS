@@ -43,6 +43,11 @@ One NDJSON record per figure:
     source_fig_info }
 """
 
+import pathlib as _pl
+import sys as _sys
+
+_XS = _pl.Path(__file__).resolve().parents[1]
+_sys.path.extend(str(p) for p in (_XS, *_XS.iterdir()) if p.is_dir() and p.name != "__pycache__" and str(p) not in _sys.path)
 import json
 import pathlib
 import pickle
@@ -215,7 +220,7 @@ class GeologicalData(BaseModel):
 # Prompt loading (versioned)
 # ---------------------------------------------------------------------------
 
-_PROMPT_DIR = pathlib.Path(__file__).parent / "prompts"
+_PROMPT_DIR = pathlib.Path(__file__).resolve().parents[1] / "prompts"
 
 def _load_prompt_latest(prefix: str, fallback: str) -> str:
     """Load the highest-versioned prompt file matching ``<prefix>_vN.md``.

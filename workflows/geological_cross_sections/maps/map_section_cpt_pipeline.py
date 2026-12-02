@@ -8,6 +8,11 @@ test_linked_section_figures.py). Section results are nested under the alignment
 they match in map_alignments.json. Both stages reuse their VLM caches.
 """
 
+import pathlib as _pl
+import sys as _sys
+
+_XS = _pl.Path(__file__).resolve().parents[1]
+_sys.path.extend(str(p) for p in (_XS, *_XS.iterdir()) if p.is_dir() and p.name != "__pycache__" and str(p) not in _sys.path)
 import copy
 import dataclasses
 import pathlib
@@ -23,7 +28,7 @@ else:
     import test_linked_section_figures as sections
 
 
-PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[3]
 
 
 @dataclass

@@ -5,12 +5,12 @@ from datetime import datetime
 from pathlib import Path
 
 # Allow running this script directly from the repository root without installing as a package.
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 SRC_ROOT = REPO_ROOT / "src"
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
-if str(SRC_ROOT) not in sys.path:
-    sys.path.insert(0, str(SRC_ROOT))
+_XS = Path(__file__).resolve().parents[1]
+for _path in (REPO_ROOT, SRC_ROOT, *(p for p in (_XS, *_XS.iterdir()) if p.is_dir() and p.name != "__pycache__")):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
 
 # Compatibility for code that imports HumanMessage/SystemMessage from langchain.schema.
 try:
@@ -27,10 +27,10 @@ except ModuleNotFoundError:
     sys.modules["langchain.schema"] = shim
 
 from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM
-from workflows.geological_cross_sections.collect_cross_section_figures import (
+from collect_cross_section_figures import (
     indentify_cross_sections,
 )
-from workflows.geological_cross_sections.docling_extract_figures import (
+from docling_extract_figures import (
     collect_figures_from_docling_pickles,
     write_ndjson,
 )

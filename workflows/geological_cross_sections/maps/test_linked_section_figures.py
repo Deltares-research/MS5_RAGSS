@@ -1,5 +1,10 @@
 """Review CPT labels and retrieve BRO data for map-linked section figures."""
 
+import pathlib as _pl
+import sys as _sys
+
+_XS = _pl.Path(__file__).resolve().parents[1]
+_sys.path.extend(str(p) for p in (_XS, *_XS.iterdir()) if p.is_dir() and p.name != "__pycache__" and str(p) not in _sys.path)
 import hashlib
 import io
 import json
@@ -16,7 +21,7 @@ import numpy as np
 import requests
 
 
-PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[3]
 BRO_CPT_DIGITS = 12
 BRO_CPT_OBJECTS_URL = "https://publiek.broservices.nl/sr/cpt/v1/objects"
 BRO_CPT_SEARCH_URL = "https://publiek.broservices.nl/sr/cpt/v1/characteristics/searches"

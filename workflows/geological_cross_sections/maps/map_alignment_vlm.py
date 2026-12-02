@@ -15,10 +15,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 SCHEMA_VERSION = 2
-PROMPT_PATH = pathlib.Path(__file__).parent / "prompts" / "extract_map_alignments_v2.md"
-LINK_PROMPT_PATH = pathlib.Path(__file__).parent / "prompts" / "link_map_sections_v4.md"
-LABEL_REREAD_PROMPT_PATH = pathlib.Path(__file__).parent / "prompts" / "reread_cpt_labels_v1.md"
-AXIS_TICK_PROMPT_PATH = pathlib.Path(__file__).parent / "prompts" / "read_map_axis_ticks_v1.md"
+PROMPT_PATH = pathlib.Path(__file__).resolve().parents[1] / "prompts" / "extract_map_alignments_v2.md"
+LINK_PROMPT_PATH = pathlib.Path(__file__).resolve().parents[1] / "prompts" / "link_map_sections_v4.md"
+LABEL_REREAD_PROMPT_PATH = pathlib.Path(__file__).resolve().parents[1] / "prompts" / "reread_cpt_labels_v1.md"
+AXIS_TICK_PROMPT_PATH = pathlib.Path(__file__).resolve().parents[1] / "prompts" / "read_map_axis_ticks_v1.md"
 Pixel = Annotated[float, Field(ge=0, allow_inf_nan=False)]
 Number = Annotated[float, Field(allow_inf_nan=False)]
 PixelPair = Annotated[list[Pixel], Field(min_length=2, max_length=2)]
@@ -340,7 +340,7 @@ class AzureMapClient:
 
     @classmethod
     def from_environment(cls, env_file=None, **kwargs):
-        dotenv_path = pathlib.Path(env_file) if env_file is not None else pathlib.Path(__file__).resolve().parents[2] / ".env"
+        dotenv_path = pathlib.Path(env_file) if env_file is not None else pathlib.Path(__file__).resolve().parents[3] / ".env"
         if dotenv_path.is_file():
             try:
                 from dotenv import load_dotenv

@@ -1,5 +1,10 @@
 """Trained cross-section classification and evidence-backed map relationships."""
 
+import pathlib as _pl
+import sys as _sys
+
+_XS = _pl.Path(__file__).resolve().parents[1]
+_sys.path.extend(str(p) for p in (_XS, *_XS.iterdir()) if p.is_dir() and p.name != "__pycache__" and str(p) not in _sys.path)
 import hashlib
 import importlib
 import io
@@ -48,9 +53,9 @@ class TrainedSectionClassifier:
             with self.checkpoint_path.open("rb") as checkpoint:
                 for block in iter(lambda: checkpoint.read(1024 * 1024), b""):
                     digest.update(block)
-            directory = pathlib.Path(__file__).parent
-            source_files = [directory / "collect_cross_section_figures.py", directory / "dino_geo_inference.py",
-                            directory / "figure_filters.py", directory / "prompts" / "cross_section_prompts.py",
+            directory = pathlib.Path(__file__).resolve().parents[1]
+            source_files = [directory / "database" / "collect_cross_section_figures.py", directory / "database" / "dino_geo_inference.py",
+                            directory / "database" / "figure_filters.py", directory / "prompts" / "cross_section_prompts.py",
                             directory / "prompts" / "stability_keywords.txt", directory / "prompts" / "stability_software.txt"]
             source_hash = hashlib.sha256(b"".join(path.read_bytes() for path in source_files)).hexdigest()
             self._identity = {"checkpoint_sha256": digest.hexdigest(), "classifier_sha256": source_hash,

@@ -48,7 +48,7 @@ MIN_BBOX_AREA = 0.01  # skip figures whose bbox area is < 1% of page area (tiny 
 # Prompt loading (versioned — same pattern as extract_figure_context.py)
 # ---------------------------------------------------------------------------
 
-_PROMPT_DIR = pathlib.Path(__file__).parent / "prompts"
+_PROMPT_DIR = pathlib.Path(__file__).resolve().parents[1] / "prompts"
 
 def _load_prompt_latest(prefix: str) -> str:
     """Load the highest-versioned prompt file matching ``<prefix>_vN.md``."""

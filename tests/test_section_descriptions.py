@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from workflows.geological_cross_sections import describe_section as desc
+import describe_section as desc
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ms5_ragss" / "ml"))
 from text import TextEmbedder, attach_descriptions, split_sentences  # noqa: E402

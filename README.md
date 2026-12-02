@@ -87,10 +87,10 @@ Run outputs (logs, caches, `map_alignments*.json`, `section_descriptions.json`, 
 
 | Stage | Script | Output |
 |---|---|---|
-| `docling` | `workflows/geological_cross_sections/convert_pdfs_to_docling.py` | Docling `.pkl` / `.md` per PDF |
-| `discover` | `workflows/geological_cross_sections/extract_map_alignments.py` | `map_candidates_repaired.json` |
-| `alignments` | `workflows/geological_cross_sections/map_section_cpt_pipeline.py` | `map_alignments.json`, linked-section CPT review |
-| `descriptions` | `workflows/geological_cross_sections/backfill_descriptions.py` | `section_descriptions.json` |
+| `docling` | `workflows/geological_cross_sections/pdf_conversion/convert_pdfs_to_docling.py` | Docling `.pkl` / `.md` per PDF |
+| `discover` | `workflows/geological_cross_sections/maps/extract_map_alignments.py` | `map_candidates_repaired.json` |
+| `alignments` | `workflows/geological_cross_sections/maps/map_section_cpt_pipeline.py` | `map_alignments.json`, linked-section CPT review |
+| `descriptions` | `workflows/geological_cross_sections/descriptions/backfill_descriptions.py` | `section_descriptions.json` |
 | `train` | `ms5_ragss/ml/train_figure.py` | Trained figure generator, `ml_figure.png` |
 
 - Run a subset with `STAGES="descriptions train" bash run_full_pipeline.sh`.
@@ -100,7 +100,7 @@ Run outputs (logs, caches, `map_alignments*.json`, `section_descriptions.json`, 
 - For a manual review of the selected maps, run `STAGES="docling discover"`, edit `selected` in
   `map_candidates_repaired.json`, then run the remaining stages.
 
-The cross-section database itself (`master_script_create_database.py`, `run_master_script_test.sh`) is built from
+The cross-section database itself (`database/master_script_create_database.py`, `run_master_script_test.sh`) is built from
 the Docling files and is described in the workflow README.
 
 ## Cross-section lithology ML (`ms5_ragss/ml`)

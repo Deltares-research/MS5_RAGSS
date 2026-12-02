@@ -22,6 +22,6 @@ if [ -f ~/MS5/MS5_RAGSS/.env ]; then set -a; source ~/MS5/MS5_RAGSS/.env; set +a
 #export EXTRACT_TEST_MODE=1
 #export EXTRACT_DOC_INDEX=5
 #python3 -u ~/MS5/MS5_RAGSS/test_llm_connection.py
-python3 -u ~/MS5/MS5_RAGSS/workflows/geological_cross_sections/master_script_create_database.py
+python3 -u ~/MS5/MS5_RAGSS/workflows/geological_cross_sections/database/master_script_create_database.py
 
 echo "=== Test job finished at $(date) ==="

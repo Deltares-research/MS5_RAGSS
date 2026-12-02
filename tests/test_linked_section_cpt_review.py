@@ -6,8 +6,8 @@ import fitz
 import pytest
 from PIL import Image
 
-from workflows.geological_cross_sections import map_alignment_vlm as vision
-from workflows.geological_cross_sections import test_linked_section_figures as review
+import map_alignment_vlm as vision
+import test_linked_section_figures as review
 
 
 def test_bro_id_candidates_only_add_leading_zeroes():

@@ -27,3 +27,4 @@ beautifulsoup4>=4.12
 matplotlib>=3.9.3
 filelock>=3.32.2
 regex>=2026.7.19
+scikit-learn>=1.3

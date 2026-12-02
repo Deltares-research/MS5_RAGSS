@@ -10,7 +10,7 @@ lookup_directories = [
 
 # open the csv file and print the first 5 rows it is utf-8 encoded
 df = pd.read_csv(
-    r"workflows\geological_cross_sections\benchmarks_cross_section.csv",
+    r"workflows\geological_cross_sections\legacy\benchmarks_cross_section.csv",
     encoding="latin-1",
     delimiter=";",
 )

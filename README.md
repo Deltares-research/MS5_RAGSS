@@ -63,7 +63,7 @@ reruns are cheap.
 Create a Python environment (conda or venv) and install the requirements:
 
     pip install -r requirements_dev.txt
-    pip install -r workflows/geological_cross_sections/requirements_extract_figure_context.txt   # cross-section pipeline
+    pip install -r workflows/geological_cross_sections/requirements/requirements_extract_figure_context.txt   # cross-section pipeline
 
 The cluster scripts activate a conda environment (`CONDA_ENV`, default `ms5_2`). Docling, PyTorch and
 PyMuPDF are also needed for the pipeline stages that use them.

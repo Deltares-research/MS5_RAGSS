@@ -19,6 +19,7 @@ BENCHMARK_CSV = (
     REPO_ROOT
     / "workflows"
     / "geological_cross_sections"
+    / "legacy"
     / "benchmarks_cross_section.csv"
 )
 LEGACY_ALL_FIGURES_NDJSON = (

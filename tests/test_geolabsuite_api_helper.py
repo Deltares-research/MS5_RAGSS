@@ -12,7 +12,7 @@ class TestGeolabSuiteApiWithoutMock:
         reason="Skip test on GitHub Actions, you can run it locally.",
     )
     def test_get_data_with_project_number(self):
-        api = GeolabSuiteApi()
+        api = GeolabSuiteApi(token=os.getenv("TOKEN_GEOLAB"))
         response = api.get_metadata("geodata", params={"projectNumber": "340800"})
         assert response is not None
         assert isinstance(response, list)
@@ -22,7 +22,7 @@ class TestGeolabSuiteApiWithoutMock:
         reason="Skip test on GitHub Actions, you can run it locally.",
     )
     def test_get_data_with_date_range(self):
-        api = GeolabSuiteApi()
+        api = GeolabSuiteApi(token=os.getenv("TOKEN_GEOLAB"))
         response = api.get_metadata(
             "geodata", params={"dateFrom": "01-01-2013", "dateTo": "09-03-2024"}
         )
@@ -35,7 +35,7 @@ class TestGeolabSuiteApiWithoutMock:
         reason="Skip test on GitHub Actions, you can run it locally.",
     )
     def test_get_data_with_bounding_box(self):
-        api = GeolabSuiteApi()
+        api = GeolabSuiteApi(token=os.getenv("TOKEN_GEOLAB"))
         bounding_box = "2.0,[(0.0,20.0),(20.0,20.0),(20.0,0.0),(0.0,0.0)]"
         response = api.get_metadata("geodata", params={"boundingBox": bounding_box})
 
@@ -47,7 +47,7 @@ class TestGeolabSuiteApiWithoutMock:
         reason="Skip test on GitHub Actions, you can run it locally.",
     )
     def test_get_data_with_soil_type(self):
-        api = GeolabSuiteApi()
+        api = GeolabSuiteApi(token=os.getenv("TOKEN_GEOLAB"))
         response = api.get_metadata("geodata", params={"soilType": "zand"})
 
         assert response is not None
@@ -58,7 +58,7 @@ class TestGeolabSuiteApiWithoutMock:
         reason="Skip test on GitHub Actions, you can run it locally.",
     )
     def test_get_data_with_test_type(self):
-        api = GeolabSuiteApi()
+        api = GeolabSuiteApi(token=os.getenv("TOKEN_GEOLAB"))
         response = api.get_metadata("geodata", params={"testType": "DS"})
 
         assert response is not None
@@ -80,7 +80,7 @@ class TestGeolabSuiteApiWithoutMock:
         reason="Skip test on GitHub Actions, you can run it locally.",
     )
     def test_get_files_from_metadata(self):
-        api = GeolabSuiteApi()
+        api = GeolabSuiteApi(token=os.getenv("TOKEN_GEOLAB"))
         # send an actual request to the API
         metadata = api.get_metadata("geodata", params={"projectNumber": "340800"})
         # check if the metadata is not empty

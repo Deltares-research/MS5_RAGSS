@@ -1,9 +1,19 @@
 import os
 
 import pytest
-from langchain.schema import HumanMessage, SystemMessage
+try:
+    from langchain.messages import (
+            HumanMessage,
+            SystemMessage
+    )
+except ImportError:
+    # For older versions of langchain, these were in langchain_core.schema
+    from langchain.schema import (
+        HumanMessage,
+        SystemMessage,
+    )
 
-from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM, Metadata
+from ms5_ragss.LLMs.Deltares_LLMs import DeltaresOllamaLLM, ModelMetadata
 
 MODELS = [
     "gemma3:27b",
@@ -34,7 +44,7 @@ class TestDeltaresOllamaLLM:
         llm_instance = DeltaresOllamaLLM(
             base_url=host,
             model_name=model_name,
-            metadata=Metadata(context_window=4096),
+            model_metadata=ModelMetadata(context_window=4096),
         )
         # 2. Prepare your chat history
         messages = []

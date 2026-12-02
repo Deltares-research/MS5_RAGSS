@@ -1,0 +1,72 @@
+# Layer 3 section heading keywords
+# ─────────────────────────────────
+# If a section heading in the document contains any of these words (case-insensitive),
+# all text under that heading is pulled into Layer 3 evidence (location/introduction
+# sections) and sent to the LLM as high-priority spatial context.
+#
+# One keyword per line. Lines starting with # are comments and are ignored.
+# Multi-word phrases are supported (e.g. "study area").
+
+# ── English ──────────────────────────────────────────────────────────────────
+introduction
+summary
+abstract
+background
+context
+setting
+location
+region
+area
+study area
+project area
+investigation area
+site
+map
+coordinate
+coords
+geographic
+geographical
+city
+canal
+province
+north
+south
+east
+west
+highway
+road
+municipality
+waterboard
+town
+village
+
+# ── Dutch ─────────────────────────────────────────────────────────────────────
+inleiding
+samenvatting
+achtergrond
+locatie
+ligging
+situatie
+gebied
+studiegebied
+onderzoeksgebied
+projectgebied
+regio
+kaart
+coördinaat
+coordinaat
+coördineren
+coord
+stad
+kanaal
+provincie
+noord
+zuid
+oost
+west
+rijksweg
+weg
+gemeente
+waterschap
+dorp
+kern

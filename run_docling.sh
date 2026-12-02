@@ -1,0 +1,26 @@
+#!/bin/bash
+
+#SBATCH --job-name=docling
+#SBATCH --output=master_db_test_%j.log
+#SBATCH --error=master_db_test_%j.err
+#SBATCH --partition=gpu
+#SBATCH --nodes=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=4
+#SBATCH --time=04:00:00
+
+echo "=== Test job started on $(hostname) at $(date) ==="
+
+source /opt/miniforge3/etc/profile.d/conda.sh
+conda activate ms5_2
+
+# Load environment variables (API tokens etc.)
+if [ -f ~/MS5/MS5_RAGSS/.env ]; then set -a; source ~/MS5/MS5_RAGSS/.env; set +a; fi
+
+export EXTRACT_TEST_MODE=1
+export EXTRACT_DOC_INDEX=26
+
+python3 -u ~/MS5/MS5_RAGSS/workflows/geological_cross_sections/pdf_conversion/convert_pdfs_to_docling.py
+
+
+echo "=== Test job finished at $(date) ==="

@@ -1,0 +1,76 @@
+# Requirements for extract_figure_context.py
+# Versions pinned to match the Windows dev environment (for PKL compatibility).
+#
+# Install in a Python 3.12 conda environment on Linux:
+#
+#   conda create -n extract_context python=3.12
+#   conda activate extract_context
+#   pip install -r requirements_extract_figure_context.txt
+#
+# Then install the two internal packages separately:
+#   pip install -e /path/to/MS5_RAGSS        # for ms5_ragss + DeltaresOllamaLLM
+
+# ---------------------------------------------------------------------------
+# Core HTTP
+# ---------------------------------------------------------------------------
+requests==2.32.5
+python-dotenv>=1.0,<2
+urllib3==2.6.3
+certifi==2026.1.4
+charset-normalizer==3.4.4
+idna==3.11
+
+# ---------------------------------------------------------------------------
+# Pydantic (schema validation)
+# ---------------------------------------------------------------------------
+pydantic==2.12.5
+pydantic-core==2.41.5
+annotated-types==0.7.0
+
+# ---------------------------------------------------------------------------
+# Docling — MUST match the version used to create the PKL files.
+# Changing these versions risks AttributeError when unpickling.
+# ---------------------------------------------------------------------------
+docling==2.74.0
+docling-core==2.65.1
+docling-ibm-models==3.11.0
+docling-parse==5.3.3
+
+# Docling runtime deps
+pillow==12.1.1
+lxml==6.0.2
+pypdfium2==5.5.0
+filetype==1.2.0
+beautifulsoup4==4.14.3
+python-pptx==1.0.2
+python-docx==1.2.0
+openpyxl==3.1.5
+xlrd==2.0.2
+tabulate==0.9.0
+latex2mathml==3.78.1
+marko==2.2.2
+omegaconf==2.3.0
+
+# ---------------------------------------------------------------------------
+# LangChain (message schema used by DeltaresOllamaLLM)
+# ---------------------------------------------------------------------------
+langchain==0.3.28
+langchain-core==0.3.83
+langchain-community==0.3.31
+
+# LangChain deps
+pyyaml==6.0.3
+jsonpatch==1.33
+jsonpointer==3.0.0
+tenacity==9.1.4
+packaging==25.0
+typing_extensions==4.15.0
+
+# ---------------------------------------------------------------------------
+# NOT included (not needed for extract_figure_context.py on the cluster):
+#   torch / torchvision / torchaudio — LLMs are remote, no local inference
+#   pywin32                          — Windows only
+#   streamlit / bokeh / plotly       — no UI on cluster
+#   neo4j / pymilvus / chromadb      — no graph/vector DB calls
+#   sphinx / pytest / black / ruff   — dev tools
+# ---------------------------------------------------------------------------
